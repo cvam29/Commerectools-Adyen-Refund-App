@@ -46,6 +46,7 @@ dotnet_diagnostic.IDE0058.severity = silent    # expression value never used
 dotnet_diagnostic.IDE0290.severity = silent    # use primary constructor
 dotnet_diagnostic.IDE0130.severity = silent    # namespace vs folder (Money/ uses root ns)
 dotnet_diagnostic.CA1062.severity = suggestion # validate public args
+dotnet_diagnostic.CA1822.severity = suggestion # 'can be static' fights DI-oriented services
 
 # Naming, readability (kept as warnings — these are worth enforcing)
 csharp_prefer_braces = true:warning
