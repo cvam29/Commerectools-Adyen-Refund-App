@@ -84,11 +84,16 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
   placeholder (`UnconfiguredCommercetoolsClient`). 6F.3 poison→DLQ is Functions-platform level
   (Durable activity retry via TaskOptions / queue poison config); 6E.4 unknown-refund relies on
   Durable external-event buffering._
-- [ ] **Phase 7 — frontend-engineer.** `RefundComposer` (mode toggle, line selector, live
+- [x] **Phase 7 — frontend-engineer.** `RefundComposer` (mode toggle, line selector, live
   amount summary), `ops/` page, `money.ts`, correlation ID. RTL + Playwright (happy +
   failure) written first.
   **DoD:** `npm test` + `npm run build` green; client guard blocks over-refund (server
   authoritative); E2E covers submit→pending→succeeded and a rejected case.
+  ✅ **Done** (Next.js 16): `money.ts` (minor-units, JPY no-×100), `correlation.ts`,
+  `refund-api-client.ts`; `RefundComposer` (mode toggle, line selector, live `AmountSummary`,
+  over-refund guard → submit disabled, 409 re-check, server errors verbatim, correlation id),
+  `RefundStatusBadge`, `ops/` page, order page. **13 Jest/RTL tests + Playwright happy+failure
+  E2E (written first); `npm test`/`typecheck`/`lint`/`build` all green.**
 - [ ] **Phase 8 — security-and-observability-engineer.** `IAuthorizationPolicy` (role +
   amount cap + approval threshold), rate-limiting, redaction layer, structured logging w/
   correlation ID, metrics, `docs/threat-model.md`.
