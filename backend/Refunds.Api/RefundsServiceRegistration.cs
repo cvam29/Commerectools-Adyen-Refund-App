@@ -7,6 +7,7 @@ using Refunds.Core.Refunds;
 using Refunds.Infrastructure.Adyen;
 using Refunds.Infrastructure.Commercetools;
 using Refunds.Infrastructure.Common;
+using Refunds.Infrastructure.Security;
 using Refunds.Infrastructure.Storage;
 
 namespace Refunds.Api;
@@ -63,6 +64,18 @@ public static class RefundsServiceRegistration
             sp.GetRequiredService<OptimisticConcurrencyRetrier>(),
             sp.GetRequiredService<CommercetoolsOptions>()));
 
+        // --- Security (authorization + rate limiting) ---
+        services.AddSingleton(new AuthorizationOptions
+        {
+            RequiredRole = configuration["Authorization:RequiredRole"] ?? "refund-operator",
+            ApproverRole = configuration["Authorization:ApproverRole"] ?? "refund-approver",
+            ApprovalThresholdMinorUnits = ParseLong(configuration["Authorization:ApprovalThresholdMinorUnits"], 50_000),
+            AmountCapMinorUnits = ParseLong(configuration["Authorization:AmountCapMinorUnits"], 100_000),
+        });
+        services.AddSingleton<IAuthorizationPolicy, RoleBasedAuthorizationPolicy>();
+        services.AddSingleton<IRateLimiter>(sp =>
+            new FixedWindowRateLimiter(maxRequests: 60, window: TimeSpan.FromMinutes(1), sp.GetRequiredService<IClock>()));
+
         // --- Webhook processing ---
         services.AddSingleton(sp => new WebhookProcessor(
             sp.GetRequiredService<AdyenHmacValidator>(),
@@ -71,4 +84,9 @@ public static class RefundsServiceRegistration
 
         return services;
     }
+
+    private static long ParseLong(string? value, long fallback) =>
+        long.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+            ? parsed
+            : fallback;
 }

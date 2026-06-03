@@ -94,11 +94,17 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
   over-refund guard → submit disabled, 409 re-check, server errors verbatim, correlation id),
   `RefundStatusBadge`, `ops/` page, order page. **13 Jest/RTL tests + Playwright happy+failure
   E2E (written first); `npm test`/`typecheck`/`lint`/`build` all green.**
-- [ ] **Phase 8 — security-and-observability-engineer.** `IAuthorizationPolicy` (role +
+- [x] **Phase 8 — security-and-observability-engineer.** `IAuthorizationPolicy` (role +
   amount cap + approval threshold), rate-limiting, redaction layer, structured logging w/
   correlation ID, metrics, `docs/threat-model.md`.
   **DoD:** unauthorized/over-cap rejected tests; log-redaction test (no PAN/PII serialised);
   correlation ID asserted end-to-end in a Functions test.
+  ✅ **Done** (288 tests): `RoleBasedAuthorizationPolicy` (6G.1/2/3, tested) wired into the saga
+  (optional dep; authorizes the server-computed amount → Rejected) + a coarse role gate +
+  `FixedWindowRateLimiter` (6G.4) in `CreateRefundFunction` (roles from principal claims, not the
+  body). `LogRedactor` masks PAN + redacts sensitive fields (6G.6, tested). Correlation id
+  asserted to flow to every audit entry (6G.5). `docs/threat-model.md` (STRIDE per boundary).
+  Secrets via Key Vault references (documented in `local.settings.json.example`).
 - [ ] **Phase 9 — ci-docs-release.** `backend-ci.yml`, `frontend-ci.yml`, `codeql.yml`;
   `docs/architecture.md` (Mermaid saga + sequence), `docs/runbook.md`, ADRs, portfolio
   README; tag `v0.1.0`.
@@ -114,8 +120,8 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
 | 6D | Gateway (Adyen) failures | 7 | 4 | **7/7** ✅ |
 | 6E | Webhook failures | 7 | 4 + 6 | 6/7 (6E.4 Durable-buffered) |
 | 6F | Workflow, infra & operations | 7 | 3 + 6 | 5/7 (6F.3 platform, 6F.7 n/a) |
-| 6G | Security, authz & audit | 7 | 8 | 0/7 |
-| | **Total** | **50** | | **40/50** |
+| 6G | Security, authz & audit | 7 | 8 | 6/7 (6G.7 input-size platform) |
+| | **Total** | **50** | | **46/50** |
 
 ## Log
 

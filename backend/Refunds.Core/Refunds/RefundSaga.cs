@@ -25,6 +25,7 @@ public sealed class RefundSaga
     private readonly IIdGenerator _idGenerator;
     private readonly RefundValidator _validator;
     private readonly RefundStateMachine _stateMachine;
+    private readonly IAuthorizationPolicy? _authorizationPolicy;
 
     public RefundSaga(
         IRefundStore store,
@@ -35,7 +36,8 @@ public sealed class RefundSaga
         IClock clock,
         IIdGenerator idGenerator,
         RefundValidator validator,
-        RefundStateMachine stateMachine)
+        RefundStateMachine stateMachine,
+        IAuthorizationPolicy? authorizationPolicy = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(idempotency);
@@ -56,6 +58,7 @@ public sealed class RefundSaga
         _idGenerator = idGenerator;
         _validator = validator;
         _stateMachine = stateMachine;
+        _authorizationPolicy = authorizationPolicy;
     }
 
     /// <summary>
@@ -100,7 +103,7 @@ public sealed class RefundSaga
         record = await _store.SaveAsync(record, cancellationToken).ConfigureAwait(false);
         await _auditLog.AppendAsync(InitialAuditEntry(record), cancellationToken).ConfigureAwait(false);
 
-        return await ValidateAndSubmitAsync(record, request, cancellationToken).ConfigureAwait(false);
+        return await ValidateAndSubmitAsync(record, request, authorize: true, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -120,7 +123,8 @@ public sealed class RefundSaga
         {
             case RefundState.Requested:
             case RefundState.Validated:
-                return await ValidateAndSubmitAsync(record, ReconstructRequest(record), cancellationToken).ConfigureAwait(false);
+                // Already authorized at creation — resume does not re-authorize.
+                return await ValidateAndSubmitAsync(record, ReconstructRequest(record), authorize: false, cancellationToken).ConfigureAwait(false);
 
             case RefundState.SubmittedToGateway:
                 // We sent (or may have sent) the refund but never persisted the outcome.
@@ -223,7 +227,7 @@ public sealed class RefundSaga
     // -------------------------------------------------------------------------------------
 
     private async Task<RefundRecord> ValidateAndSubmitAsync(
-        RefundRecord record, RefundRequest request, CancellationToken cancellationToken)
+        RefundRecord record, RefundRequest request, bool authorize, CancellationToken cancellationToken)
     {
         var order = await _commerce.GetOrderAsync(request.OrderId, cancellationToken).ConfigureAwait(false);
         var payment = await _commerce.GetPaymentAsync(request.PaymentId, cancellationToken).ConfigureAwait(false);
@@ -238,6 +242,30 @@ public sealed class RefundSaga
         }
 
         record = record with { Amount = validation.Calculation!.Total };
+
+        // Authorize against the server-computed amount (role + cap + approval threshold, 6G.1–6G.3).
+        if (authorize && _authorizationPolicy is not null)
+        {
+            var decision = _authorizationPolicy.Authorize(new RefundAuthorizationContext
+            {
+                PrincipalId = request.RequestedBy,
+                Roles = request.Roles,
+                Amount = validation.Calculation.Total,
+                Mode = request.Mode,
+                OrderId = request.OrderId,
+            });
+
+            if (decision.Decision != AuthorizationDecision.Allow)
+            {
+                var code = decision.Decision == AuthorizationDecision.RequiresApproval
+                    ? RefundErrorCode.RequiresApproval
+                    : RefundErrorCode.Unauthorized;
+                var authError = new RefundError(code, decision.Reason ?? "Authorization failed.");
+                return await TransitionAsync(
+                    record, RefundState.Rejected, "authorization", authError.ToString(), authError, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
 
         if (record.State == RefundState.Requested)
         {

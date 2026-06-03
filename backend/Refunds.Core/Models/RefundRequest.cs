@@ -31,4 +31,7 @@ public sealed record RefundRequest
 
     /// <summary>Identity of the principal requesting the refund (for authorization + audit).</summary>
     public required string RequestedBy { get; init; }
+
+    /// <summary>The caller's roles (from the authenticated principal), used for authorization.</summary>
+    public IReadOnlyCollection<string> Roles { get; init; } = [];
 }

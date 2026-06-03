@@ -3,6 +3,7 @@ using Refunds.Core;
 using Refunds.Core.Abstractions;
 using Refunds.Core.Models;
 using Refunds.Core.Refunds;
+using Refunds.Infrastructure.Security;
 using Refunds.Tests.Builders;
 using Refunds.Tests.Fakes;
 
@@ -296,5 +297,38 @@ public class RefundSagaTests
         var record = await _saga.ExecuteAsync(FullOrder(), refundId: "host-supplied-id");
 
         Assert.Equal("host-supplied-id", record.RefundId);
+    }
+
+    [Fact]
+    public async Task Correlation_id_flows_through_to_every_audit_entry()   // observability / 6G.5
+    {
+        GivenValidOrderAndPayment();
+        GatewayReturns(GatewayOutcome.Success);
+        var request = new RefundRequestBuilder().WithMode(RefundMode.FullOrder).WithCorrelationId("corr-xyz").Build();
+
+        await _saga.ExecuteAsync(request);
+
+        Assert.NotEmpty(_audit.Entries);
+        Assert.All(_audit.Entries, entry => Assert.Equal("corr-xyz", entry.CorrelationId));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_rejects_an_unauthorized_caller_before_the_gateway()   // 6G.1
+    {
+        GivenValidOrderAndPayment();
+        GatewayReturns(GatewayOutcome.Success);
+
+        var clock = new TestClock(Now);
+        var saga = new RefundSaga(
+            _store, _idempotency, _gateway, _commerce, _audit, clock, new CountingIdGenerator(),
+            new RefundValidator(new RefundAmountCalculator()), new RefundStateMachine(clock),
+            new RoleBasedAuthorizationPolicy(new AuthorizationOptions()));
+
+        // The default request carries no roles → no refund permission → denied.
+        var record = await saga.ExecuteAsync(new RefundRequestBuilder().WithMode(RefundMode.FullOrder).Build());
+
+        Assert.Equal(RefundState.Rejected, record.State);
+        Assert.Equal(RefundErrorCode.Unauthorized, record.Error!.Code);
+        await _gateway.DidNotReceive().RefundAsync(Arg.Any<GatewayRefundRequest>(), Arg.Any<CancellationToken>());
     }
 }
