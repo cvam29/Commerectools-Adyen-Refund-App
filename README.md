@@ -5,10 +5,9 @@
 > *before* any external call — so that no crash, timeout, duplicate webhook, or concurrent
 > operator can ever cause a double refund.
 
-<!-- Badges activate once the repo is pushed to GitHub (see "Repository status" below). -->
-![backend-ci](https://github.com/cvam29/commercetools-adyen-refund-app/actions/workflows/backend-ci.yml/badge.svg)
-![frontend-ci](https://github.com/cvam29/commercetools-adyen-refund-app/actions/workflows/frontend-ci.yml/badge.svg)
-![codeql](https://github.com/cvam29/commercetools-adyen-refund-app/actions/workflows/codeql.yml/badge.svg)
+[![backend-ci](https://github.com/cvam29/Commerectools-Adyen-Refund-App/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/cvam29/Commerectools-Adyen-Refund-App/actions/workflows/backend-ci.yml)
+[![frontend-ci](https://github.com/cvam29/Commerectools-Adyen-Refund-App/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/cvam29/Commerectools-Adyen-Refund-App/actions/workflows/frontend-ci.yml)
+[![codeql](https://github.com/cvam29/Commerectools-Adyen-Refund-App/actions/workflows/codeql.yml/badge.svg)](https://github.com/cvam29/Commerectools-Adyen-Refund-App/actions/workflows/codeql.yml)
 ![coverage](https://img.shields.io/badge/Refunds.Core%20coverage-97%25-brightgreen)
 
 **This is a money-movement system. Correctness under partial failure is the primary
@@ -53,7 +52,7 @@ in [`docs/architecture.md`](docs/architecture.md).
 ## Project structure
 
 ```
-commercetools-adyen-refund-app/
+Commerectools-Adyen-Refund-App/
 ├─ README.md  PROGRESS.md  CLAUDE.md  SETUP PROMPT.md  LICENSE  .editorconfig  .gitattributes
 ├─ .github/workflows/        backend-ci.yml · frontend-ci.yml · codeql.yml
 ├─ docs/
@@ -153,9 +152,9 @@ Custom Fields shape (`ICommercetoolsClient`).
 
 ## Repository status
 
-Built locally with all backend + frontend checks green. Not yet pushed to a remote — push to
-`github.com/cvam29/commercetools-adyen-refund-app` to activate the CI badges above. Tagged
-`v0.1.0`.
+Published at [`github.com/cvam29/Commerectools-Adyen-Refund-App`](https://github.com/cvam29/Commerectools-Adyen-Refund-App)
+with all backend + frontend checks green; the CI badges above reflect the latest `main` run.
+Tagged `v0.1.0` locally (tag not yet pushed).
 
 ## License
 
