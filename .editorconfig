@@ -45,10 +45,11 @@ dotnet_diagnostic.IDE0046.severity = silent    # use conditional expression for 
 dotnet_diagnostic.IDE0058.severity = silent    # expression value never used
 dotnet_diagnostic.IDE0290.severity = silent    # use primary constructor
 dotnet_diagnostic.IDE0130.severity = silent    # namespace vs folder (Money/ uses root ns)
-dotnet_diagnostic.CA1062.severity = suggestion # validate public args
-dotnet_diagnostic.CA1822.severity = suggestion # 'can be static' fights DI-oriented services
-dotnet_diagnostic.CA1848.severity = none       # LoggerMessage delegates — high ceremony, not enforced
-dotnet_diagnostic.CA1873.severity = none       # guard expensive log args — not enforced
+# Robustness/correctness rules — fixed in code and enforced (no suppression).
+dotnet_diagnostic.CA1062.severity = warning    # validate public args (null-checks at boundaries)
+dotnet_diagnostic.CA1822.severity = warning    # mark stateless members static
+dotnet_diagnostic.CA1848.severity = warning    # use LoggerMessage source-gen delegates
+dotnet_diagnostic.CA1873.severity = warning    # guard expensive log args (handled by LoggerMessage)
 
 # Naming, readability (kept as warnings — these are worth enforcing)
 csharp_prefer_braces = true:warning

@@ -35,6 +35,9 @@ public sealed class RefundFunctions
         [OrchestrationTrigger] TaskOrchestrationContext context,
         RefundOrchestrationInput input)
     {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(input);
+
         var status = await context.CallActivityAsync<RefundStatusDto>(nameof(ExecuteSagaActivity), input);
 
         // Only a successfully-submitted refund awaits a webhook; anything else (Rejected, Failed,
@@ -64,6 +67,8 @@ public sealed class RefundFunctions
     public async Task<RefundStatusDto> ExecuteSagaActivity(
         [ActivityTrigger] RefundOrchestrationInput input, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(input);
+
         var record = await _saga.ExecuteAsync(input.Request, input.RefundId, cancellationToken);
         return RefundStatusDto.From(record);
     }
@@ -72,6 +77,8 @@ public sealed class RefundFunctions
     public async Task<RefundStatusDto> ApplyWebhookActivity(
         [ActivityTrigger] ApplyWebhookInput input, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(input);
+
         var record = await _saga.ApplyWebhookOutcomeAsync(input.RefundId, input.Outcome, cancellationToken);
         return RefundStatusDto.From(record);
     }

@@ -45,6 +45,8 @@ public sealed class SdkCommercetoolsClient : ICommercetoolsClient
 
     public async Task AddPaymentTransactionAsync(CtRefundTransactionDraft draft, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(draft);
+
         var fields = new FieldContainer();
         foreach (var (key, value) in draft.CustomFields)
         {

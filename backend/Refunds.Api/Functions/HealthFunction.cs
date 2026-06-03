@@ -8,7 +8,7 @@ namespace Refunds.Api.Functions;
 public sealed class HealthFunction
 {
     [Function("Health")]
-    public IActionResult Run(
+    public static IActionResult Run(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "health")] HttpRequest request) =>
         new OkObjectResult(new { status = "healthy" });
 }

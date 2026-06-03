@@ -37,7 +37,6 @@ public class RefundSagaTests
             _audit,
             clock,
             new CountingIdGenerator(),
-            new RefundValidator(new RefundAmountCalculator()),
             new RefundStateMachine(clock));
     }
 
@@ -338,7 +337,7 @@ public class RefundSagaTests
         var clock = new TestClock(Now);
         var saga = new RefundSaga(
             _store, _idempotency, _gateway, _commerce, _audit, clock, new CountingIdGenerator(),
-            new RefundValidator(new RefundAmountCalculator()), new RefundStateMachine(clock),
+            new RefundStateMachine(clock),
             new RoleBasedAuthorizationPolicy(new AuthorizationOptions()));
 
         // The default request carries no roles → no refund permission → denied.

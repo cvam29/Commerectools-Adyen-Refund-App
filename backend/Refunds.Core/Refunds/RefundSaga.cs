@@ -23,7 +23,6 @@ public sealed class RefundSaga
     private readonly IAuditLog _auditLog;
     private readonly IClock _clock;
     private readonly IIdGenerator _idGenerator;
-    private readonly RefundValidator _validator;
     private readonly RefundStateMachine _stateMachine;
     private readonly IAuthorizationPolicy? _authorizationPolicy;
 
@@ -35,7 +34,6 @@ public sealed class RefundSaga
         IAuditLog auditLog,
         IClock clock,
         IIdGenerator idGenerator,
-        RefundValidator validator,
         RefundStateMachine stateMachine,
         IAuthorizationPolicy? authorizationPolicy = null)
     {
@@ -46,7 +44,6 @@ public sealed class RefundSaga
         ArgumentNullException.ThrowIfNull(auditLog);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(idGenerator);
-        ArgumentNullException.ThrowIfNull(validator);
         ArgumentNullException.ThrowIfNull(stateMachine);
 
         _store = store;
@@ -56,7 +53,6 @@ public sealed class RefundSaga
         _auditLog = auditLog;
         _clock = clock;
         _idGenerator = idGenerator;
-        _validator = validator;
         _stateMachine = stateMachine;
         _authorizationPolicy = authorizationPolicy;
     }
@@ -155,7 +151,7 @@ public sealed class RefundSaga
 
         if (record.State != RefundState.Reconciling)
         {
-            if (!_stateMachine.CanTransition(record, RefundState.Reconciling))
+            if (!RefundStateMachine.CanTransition(record, RefundState.Reconciling))
             {
                 return record;
             }
@@ -211,7 +207,7 @@ public sealed class RefundSaga
     {
         var record = await LoadAsync(refundId, cancellationToken).ConfigureAwait(false);
 
-        if (record.IsTerminal || !_stateMachine.CanTransition(record, outcome))
+        if (record.IsTerminal || !RefundStateMachine.CanTransition(record, outcome))
         {
             return record;   // ignore late/duplicate/out-of-order webhook
         }
@@ -248,7 +244,7 @@ public sealed class RefundSaga
         var order = await _commerce.GetOrderAsync(request.OrderId, cancellationToken).ConfigureAwait(false);
         var payment = await _commerce.GetPaymentAsync(request.PaymentId, cancellationToken).ConfigureAwait(false);
 
-        var validation = _validator.Validate(request, order, payment);
+        var validation = RefundValidator.Validate(request, order, payment);
         if (!validation.IsValid)
         {
             var error = validation.Errors[0];

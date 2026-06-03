@@ -58,6 +58,8 @@ public sealed class MoneyJsonConverter : JsonConverter<Money>
 
     public override void Write(Utf8JsonWriter writer, Money value, JsonSerializerOptions options)
     {
+        ArgumentNullException.ThrowIfNull(writer);
+
         writer.WriteStartObject();
         writer.WriteNumber("minorUnits", value.ToInt64());
         writer.WriteString("currency", value.Currency.Code);

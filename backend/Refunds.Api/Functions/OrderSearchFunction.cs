@@ -17,6 +17,8 @@ public sealed class OrderSearchFunction
     public async Task<IActionResult> Run(
         [HttpTrigger(AuthorizationLevel.Function, "get", Route = "orders/search")] HttpRequest request)
     {
+        ArgumentNullException.ThrowIfNull(request);
+
         var criteria = new OrderSearchCriteria(
             OrderId: request.Query["orderId"].ToString(),
             OrderNumber: request.Query["orderNumber"].ToString(),

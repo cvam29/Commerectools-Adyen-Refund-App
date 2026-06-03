@@ -11,7 +11,7 @@ namespace Refunds.Api.Functions;
 /// state (SETUP PROMPT 6F). This is the safety net for missing/late webhooks and parked
 /// indeterminate outcomes.
 /// </summary>
-public sealed class ReconciliationTimerFunction
+public sealed partial class ReconciliationTimerFunction
 {
     private readonly IRefundStore _store;
     private readonly RefundSaga _saga;
@@ -29,7 +29,7 @@ public sealed class ReconciliationTimerFunction
     public async Task Run([TimerTrigger("0 */5 * * * *")] TimerInfo timer, CancellationToken cancellationToken)
     {
         var stuck = await _store.GetStuckRefundsAsync(cancellationToken);
-        _logger.LogInformation("Reconciliation sweep found {Count} stuck refund(s).", stuck.Count);
+        LogSweepFound(stuck.Count);
 
         foreach (var record in stuck)
         {
@@ -39,8 +39,14 @@ public sealed class ReconciliationTimerFunction
             }
             catch (InvalidOperationException ex)
             {
-                _logger.LogError(ex, "Reconciliation failed for refund {RefundId}.", record.RefundId);
+                LogReconciliationFailed(ex, record.RefundId);
             }
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Reconciliation sweep found {Count} stuck refund(s).")]
+    private partial void LogSweepFound(int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Reconciliation failed for refund {RefundId}.")]
+    private partial void LogReconciliationFailed(Exception ex, string refundId);
 }

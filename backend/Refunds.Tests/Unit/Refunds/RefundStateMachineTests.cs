@@ -78,7 +78,7 @@ public class RefundStateMachineTests
 
         Assert.Throws<IllegalRefundTransitionException>(
             () => _machine.Transition(record, RefundState.SubmittedToGateway, actor: "system"));
-        Assert.True(_machine.CanTransition(record, RefundState.Reconciling));
+        Assert.True(RefundStateMachine.CanTransition(record, RefundState.Reconciling));
     }
 
     [Theory]
@@ -90,8 +90,8 @@ public class RefundStateMachineTests
         // 6E.3 — a late/out-of-order webhook cannot move a terminal refund.
         var record = new RefundRecordBuilder().InState(terminal).Build();
 
-        Assert.False(_machine.CanTransition(record, RefundState.Succeeded));
-        Assert.False(_machine.CanTransition(record, RefundState.Failed));
+        Assert.False(RefundStateMachine.CanTransition(record, RefundState.Succeeded));
+        Assert.False(RefundStateMachine.CanTransition(record, RefundState.Failed));
         Assert.Throws<IllegalRefundTransitionException>(
             () => _machine.Transition(record, RefundState.Succeeded, actor: "webhook"));
     }

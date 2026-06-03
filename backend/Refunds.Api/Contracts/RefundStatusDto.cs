@@ -18,14 +18,18 @@ public sealed record RefundStatusDto(
     string? ErrorMessage,
     string CorrelationId)
 {
-    public static RefundStatusDto From(RefundRecord record) => new(
-        record.RefundId,
-        record.OrderId,
-        record.State,
-        record.Amount.ToInt64(),
-        record.Amount.Currency.Code,
-        record.GatewayReference,
-        record.Error?.Code.ToString(),
-        record.Error?.Message,
-        record.CorrelationId);
+    public static RefundStatusDto From(RefundRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return new(
+            record.RefundId,
+            record.OrderId,
+            record.State,
+            record.Amount.ToInt64(),
+            record.Amount.Currency.Code,
+            record.GatewayReference,
+            record.Error?.Code.ToString(),
+            record.Error?.Message,
+            record.CorrelationId);
+    }
 }

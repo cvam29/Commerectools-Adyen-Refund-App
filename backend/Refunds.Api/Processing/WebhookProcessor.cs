@@ -53,7 +53,7 @@ public sealed class WebhookProcessor
         }
 
         // 2. De-duplicate on pspReference + eventCode (6E.2).
-        var deduplicationKey = $"{item.PspReference}:{item.EventCode}";
+        string deduplicationKey = $"{item.PspReference}:{item.EventCode}";
         if (!await _deduplication.TryMarkProcessedAsync(deduplicationKey, cancellationToken).ConfigureAwait(false))
         {
             return new WebhookDecision(WebhookAction.Duplicate);

@@ -10,15 +10,13 @@ namespace Refunds.Tests.Unit;
 /// </summary>
 public class RefundAmountCalculatorTests
 {
-    private readonly RefundAmountCalculator _calculator = new();
-
     [Fact]
     public void ItemOnly_single_line_is_unit_price_times_quantity()
     {
         var order = new OrderBuilder().WithLine("L1", unitPriceMinor: 500, quantity: 3).WithShipping(999).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.ItemOnly).RefundLine("L1", 2).Build();
 
-        var result = _calculator.Calculate(request, order);
+        var result = RefundAmountCalculator.Calculate(request, order);
 
         Assert.Equal(1000, result.Total.ToInt64());   // 500 × 2
         Assert.Equal(1000, result.ItemsAmount.ToInt64());
@@ -37,7 +35,7 @@ public class RefundAmountCalculatorTests
             .RefundLine("L2", 1)   // 250
             .Build();
 
-        var result = _calculator.Calculate(request, order);
+        var result = RefundAmountCalculator.Calculate(request, order);
 
         Assert.Equal(1250, result.Total.ToInt64());
     }
@@ -49,7 +47,7 @@ public class RefundAmountCalculatorTests
         var order = new OrderBuilder().WithLine("L1", 500, 1).WithShipping(2000).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.ItemOnly).RefundLine("L1", 1).Build();
 
-        var result = _calculator.Calculate(request, order);
+        var result = RefundAmountCalculator.Calculate(request, order);
 
         Assert.True(result.ShippingAmount.IsZero);
         Assert.Equal(500, result.Total.ToInt64());
@@ -62,7 +60,7 @@ public class RefundAmountCalculatorTests
         var order = new OrderBuilder().WithLine("L1", unitPriceMinor: 33, quantity: 3).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.ItemOnly).RefundLine("L1", 3).Build();
 
-        var result = _calculator.Calculate(request, order);
+        var result = RefundAmountCalculator.Calculate(request, order);
 
         Assert.Equal(99, result.Total.ToInt64());
     }
@@ -73,7 +71,7 @@ public class RefundAmountCalculatorTests
         var order = new OrderBuilder().WithLine("L1", 500, 2).WithShipping(amountMinor: 800, refundedMinor: 300).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.ShippingOnly).Build();
 
-        var result = _calculator.Calculate(request, order);
+        var result = RefundAmountCalculator.Calculate(request, order);
 
         Assert.Equal(500, result.ShippingAmount.ToInt64());   // 800 − 300
         Assert.Equal(500, result.Total.ToInt64());
@@ -90,7 +88,7 @@ public class RefundAmountCalculatorTests
             .Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.FullOrder).Build();
 
-        var result = _calculator.Calculate(request, order);
+        var result = RefundAmountCalculator.Calculate(request, order);
 
         Assert.Equal(2300, result.Total.ToInt64());          // (500×2)+(250×2)+800
         Assert.Equal(1500, result.ItemsAmount.ToInt64());
@@ -108,7 +106,7 @@ public class RefundAmountCalculatorTests
             .Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.FullOrder).Build();
 
-        var result = _calculator.Calculate(request, order);
+        var result = RefundAmountCalculator.Calculate(request, order);
 
         // remaining: L1 1×500 + L2 2×250 + shipping (800−300)=500 → 500+500+500 = 1500
         Assert.Equal(1500, result.Total.ToInt64());
@@ -121,7 +119,7 @@ public class RefundAmountCalculatorTests
         var order = new OrderBuilder().InCurrency("JPY").WithLine("L1", unitPriceMinor: 500, quantity: 2).Build();
         var request = new RefundRequestBuilder().InCurrency("JPY").WithMode(RefundMode.ItemOnly).RefundLine("L1", 2).Build();
 
-        var result = _calculator.Calculate(request, order);
+        var result = RefundAmountCalculator.Calculate(request, order);
 
         Assert.Equal(1000, result.Total.ToInt64());
         Assert.Equal("JPY", result.Total.Currency.Code);

@@ -18,7 +18,7 @@ namespace Refunds.Api.Functions;
 /// reserve de-duplicates. The per-refund amount cap + approval threshold are enforced inside
 /// the saga (which knows the server-computed amount).
 /// </summary>
-public sealed class CreateRefundFunction
+public sealed partial class CreateRefundFunction
 {
     private readonly IRateLimiter _rateLimiter;
     private readonly AuthorizationOptions _authorization;
@@ -39,6 +39,9 @@ public sealed class CreateRefundFunction
         [HttpTrigger(AuthorizationLevel.Function, "post", Route = "refunds")] HttpRequest request,
         [DurableClient] DurableTaskClient durableClient)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(durableClient);
+
         RefundRequest? refund;
         try
         {
@@ -79,11 +82,15 @@ public sealed class CreateRefundFunction
             new RefundOrchestrationInput(authorized, refundId),
             new StartOrchestrationOptions { InstanceId = refundId });
 
-        _logger.LogInformation(
-            "Started refund orchestration {RefundId} (correlation {CorrelationId})", refundId, authorized.CorrelationId);
+        LogOrchestrationStarted(refundId, authorized.CorrelationId);
 
         return new AcceptedResult($"/api/refunds/{refundId}", new { refundId, status = "accepted" });
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Started refund orchestration {RefundId} (correlation {CorrelationId})")]
+    private partial void LogOrchestrationStarted(string refundId, string correlationId);
 
     private static string[] ResolveRoles(HttpRequest request, ClaimsPrincipal principal)
     {

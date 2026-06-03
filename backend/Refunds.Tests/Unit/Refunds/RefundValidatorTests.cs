@@ -10,8 +10,6 @@ namespace Refunds.Tests.Unit;
 /// </summary>
 public class RefundValidatorTests
 {
-    private readonly RefundValidator _validator = new(new RefundAmountCalculator());
-
     // ---------- Happy paths: one fixture per refund mode ----------
 
     [Fact]
@@ -21,7 +19,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().WithCapture(2000).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.ItemOnly).RefundLine("L1", 2).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.True(result.IsValid);
         Assert.Equal(1000, result.Calculation!.Total.ToInt64());   // shipping excluded
@@ -34,7 +32,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().WithCapture(2000).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.ShippingOnly).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.True(result.IsValid);
         Assert.Equal(800, result.Calculation!.Total.ToInt64());
@@ -47,7 +45,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().WithCapture(2000).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.FullOrder).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.True(result.IsValid);
         Assert.Equal(1800, result.Calculation!.Total.ToInt64());   // (500×2)+800
@@ -62,7 +60,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().WithCapture(1000).Build();        // payment refundable 1000
         var request = new RefundRequestBuilder().WithMode(RefundMode.ItemOnly).RefundLine("L1", 2).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.False(result.IsValid);
         Assert.True(result.HasError(RefundErrorCode.ExceedsRefundable));
@@ -75,7 +73,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().InCurrency("USD").WithCapture(1000).Build();
         var request = new RefundRequestBuilder().InCurrency("EUR").WithMode(RefundMode.ItemOnly).RefundLine("L1", 1).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.False(result.IsValid);
         Assert.True(result.HasError(RefundErrorCode.CurrencyMismatch));
@@ -88,7 +86,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().WithCapture(1000).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.ItemOnly).RefundLine("L1", 0).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.False(result.IsValid);
         Assert.True(result.HasError(RefundErrorCode.InvalidAmount));
@@ -101,7 +99,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().Authorized(1000).Build();   // no captures
         var request = new RefundRequestBuilder().WithMode(RefundMode.ItemOnly).RefundLine("L1", 1).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.False(result.IsValid);
         Assert.True(result.HasError(RefundErrorCode.NotCaptured));
@@ -114,7 +112,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().WithCapture(1000).AlreadyRefunded(1000).Build();   // refundable 0
         var request = new RefundRequestBuilder().WithMode(RefundMode.FullOrder).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.False(result.IsValid);
         Assert.True(result.HasError(RefundErrorCode.NothingToRefund));
@@ -127,7 +125,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().WithCapture(1000).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.ShippingOnly).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.False(result.IsValid);
         Assert.True(result.HasError(RefundErrorCode.NothingToRefund));
@@ -140,7 +138,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().WithCapture(1800).AlreadyRefunded(800).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.ShippingOnly).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.False(result.IsValid);
         Assert.True(result.HasError(RefundErrorCode.ShippingAlreadyRefunded));
@@ -153,7 +151,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().WithCapture(5000).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.ItemOnly).RefundLine("L1", 3).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.False(result.IsValid);
         Assert.True(result.HasError(RefundErrorCode.QuantityExceedsLine));
@@ -166,7 +164,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().WithCapture(1000).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.ItemOnly).RefundLine("L9", 1).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.False(result.IsValid);
         Assert.True(result.HasError(RefundErrorCode.LineItemNotFound));
@@ -183,7 +181,7 @@ public class RefundValidatorTests
             .RefundLine("L9", 1)   // invalid (not on order)
             .Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.False(result.IsValid);
         Assert.Null(result.Calculation);   // nothing computed → nothing refunded
@@ -199,7 +197,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().WithCapture(600).WithCapture(400).Build();   // summed captured = 1000
         var request = new RefundRequestBuilder().WithMode(RefundMode.ItemOnly).RefundLine("L1", 1).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.True(result.IsValid);
         Assert.Equal(1000, result.Calculation!.Total.ToInt64());
@@ -217,7 +215,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().InCurrency("USD").WithCapture(5000).Build();
         var request = new RefundRequestBuilder().InCurrency("USD").WithMode(RefundMode.FullOrder).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.False(result.IsValid);
         Assert.True(result.HasError(RefundErrorCode.MixedCurrency));
@@ -231,7 +229,7 @@ public class RefundValidatorTests
         var payment = new PaymentBuilder().WithCapture(1500).AlreadyRefunded(1000).Build();
         var request = new RefundRequestBuilder().WithMode(RefundMode.ItemOnly).RefundLine("L1", 2).Build();
 
-        var result = _validator.Validate(request, order, payment);
+        var result = RefundValidator.Validate(request, order, payment);
 
         Assert.False(result.IsValid);
         Assert.True(result.HasError(RefundErrorCode.QuantityExceedsLine));

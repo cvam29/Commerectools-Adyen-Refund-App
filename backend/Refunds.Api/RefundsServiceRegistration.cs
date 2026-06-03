@@ -26,8 +26,8 @@ public static class RefundsServiceRegistration
         ArgumentNullException.ThrowIfNull(configuration);
 
         // --- Core domain services (stateless) ---
-        services.AddSingleton<RefundAmountCalculator>();
-        services.AddSingleton<RefundValidator>();
+        // RefundAmountCalculator and RefundValidator are static pure-function helpers, so they
+        // aren't registered. Only the stateful domain services (clock, state machine) are.
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IIdGenerator, GuidIdGenerator>();
         services.AddSingleton<RefundStateMachine>();

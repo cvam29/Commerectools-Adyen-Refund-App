@@ -9,9 +9,9 @@ namespace Refunds.Core.Refunds;
 /// validates lines/quantities/currency BEFORE invoking this; an unknown line here is a
 /// programming error and throws.
 /// </summary>
-public sealed class RefundAmountCalculator
+public static class RefundAmountCalculator
 {
-    public RefundCalculation Calculate(RefundRequest request, OrderSnapshot order)
+    public static RefundCalculation Calculate(RefundRequest request, OrderSnapshot order)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(order);

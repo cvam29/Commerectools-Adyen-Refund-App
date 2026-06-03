@@ -24,7 +24,7 @@ public sealed class RefundStateMachine
     }
 
     /// <summary>Whether moving <paramref name="record"/> to <paramref name="to"/> is legal.</summary>
-    public bool CanTransition(RefundRecord record, RefundState to)
+    public static bool CanTransition(RefundRecord record, RefundState to)
     {
         ArgumentNullException.ThrowIfNull(record);
         return RefundStateTransitions.IsLegal(record.State, to);

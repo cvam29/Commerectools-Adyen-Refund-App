@@ -8,17 +8,9 @@ namespace Refunds.Core.Refunds;
 /// atomic: any error rejects the whole request and computes no amount. The server is the
 /// source of truth — the caller's currency/lines are checked, never trusted.
 /// </summary>
-public sealed class RefundValidator
+public static class RefundValidator
 {
-    private readonly RefundAmountCalculator _calculator;
-
-    public RefundValidator(RefundAmountCalculator calculator)
-    {
-        ArgumentNullException.ThrowIfNull(calculator);
-        _calculator = calculator;
-    }
-
-    public RefundValidationResult Validate(RefundRequest request, OrderSnapshot order, PaymentSnapshot payment)
+    public static RefundValidationResult Validate(RefundRequest request, OrderSnapshot order, PaymentSnapshot payment)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(order);
@@ -92,7 +84,7 @@ public sealed class RefundValidator
         }
 
         // 4. Amount integrity (6A.3, 6A.1).
-        var calculation = _calculator.Calculate(request, order);
+        var calculation = RefundAmountCalculator.Calculate(request, order);
 
         if (!calculation.Total.IsPositive)
         {

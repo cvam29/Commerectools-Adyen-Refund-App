@@ -140,7 +140,7 @@ public sealed class AdyenPaymentGateway : IPaymentGateway
         };
     }
 
-    private async Task<GatewayRefundResult> ClassifyResponseAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    private static async Task<GatewayRefundResult> ClassifyResponseAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         var outcome = AdyenResponseClassifier.ClassifyStatus(response.StatusCode);
         var content = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);

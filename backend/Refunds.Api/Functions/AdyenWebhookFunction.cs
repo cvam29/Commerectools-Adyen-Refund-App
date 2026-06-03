@@ -15,7 +15,7 @@ namespace Refunds.Api.Functions;
 /// <c>[accepted]</c> (so Adyen stops retrying) — except on HMAC rejection, which is 401.
 /// A malformed payload is accepted-and-parked rather than retried (6E.5).
 /// </summary>
-public sealed class AdyenWebhookFunction
+public sealed partial class AdyenWebhookFunction
 {
     private readonly WebhookProcessor _processor;
     private readonly ILogger<AdyenWebhookFunction> _logger;
@@ -31,6 +31,9 @@ public sealed class AdyenWebhookFunction
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "webhooks/adyen")] HttpRequest request,
         [DurableClient] DurableTaskClient durableClient)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(durableClient);
+
         AdyenWebhookPayload? payload;
         try
         {
@@ -38,7 +41,7 @@ public sealed class AdyenWebhookFunction
         }
         catch (System.Text.Json.JsonException)
         {
-            _logger.LogWarning("Malformed Adyen webhook payload; accepting and parking.");
+            LogMalformedPayload();
             return Accepted();
         }
 
@@ -54,7 +57,7 @@ public sealed class AdyenWebhookFunction
             switch (decision.Action)
             {
                 case WebhookAction.Rejected:
-                    _logger.LogWarning("Rejected Adyen webhook: HMAC verification failed.");
+                    LogRejectedWebhook();
                     return new UnauthorizedResult();   // do not acknowledge a forgery (6E.1)
 
                 case WebhookAction.Process when decision is { Outcome: { } outcome, RefundReference: { } refundId }:
@@ -71,4 +74,10 @@ public sealed class AdyenWebhookFunction
     }
 
     private static OkObjectResult Accepted() => new("[accepted]");
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Malformed Adyen webhook payload; accepting and parking.")]
+    private partial void LogMalformedPayload();
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Rejected Adyen webhook: HMAC verification failed.")]
+    private partial void LogRejectedWebhook();
 }

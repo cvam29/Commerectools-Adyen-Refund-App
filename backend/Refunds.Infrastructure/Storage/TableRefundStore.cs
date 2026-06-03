@@ -48,6 +48,8 @@ public sealed class TableRefundStore : IRefundStore
 
     public async Task<RefundRecord> SaveAsync(RefundRecord record, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(record);
+
         var entity = new TableEntity(record.RefundId, RowKey)
         {
             ["Json"] = RefundRecordJson.Serialize(record),
