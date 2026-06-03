@@ -11,7 +11,29 @@ public sealed record CtOrder(
     string CurrencyCode,
     IReadOnlyList<CtOrderLine> Lines,
     CtMoney ShippingPrice,
-    long ShippingRefundedCentAmount = 0);
+    long ShippingRefundedCentAmount = 0,
+    long Version = 0,
+    string? OrderNumber = null,
+    string? CustomerEmail = null,
+    IReadOnlyList<CtReturnItem>? Returns = null);
+
+/// <summary>A commercetools return item (from the order's returnInfo).</summary>
+public sealed record CtReturnItem(
+    string ReturnItemId,
+    string LineItemId,
+    int Quantity,
+    string? ShipmentState,
+    string? PaymentState);
+
+/// <summary>A lightweight order match for search results.</summary>
+public sealed record CtOrderSummary(
+    string Id,
+    string? OrderNumber,
+    string? CustomerEmail,
+    CtMoney TotalPrice);
+
+/// <summary>Search criteria — any combination of order id, order number, or customer email.</summary>
+public sealed record OrderSearchCriteria(string? OrderId = null, string? OrderNumber = null, string? CustomerEmail = null);
 
 /// <summary>A commercetools payment transaction (type Charge/Refund; state Initial/Pending/Success/Failure).</summary>
 public sealed record CtPaymentTransaction(string Id, string Type, string State, CtMoney Amount, string? InteractionId);
@@ -88,5 +110,17 @@ public interface ICommercetoolsClient
         int paymentVersion,
         string transactionId,
         string newTransactionState,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Finds orders by id, order number, or customer email (any combination).</summary>
+    Task<IReadOnlyList<CtOrderSummary>> SearchOrdersAsync(
+        OrderSearchCriteria criteria, CancellationToken cancellationToken = default);
+
+    /// <summary>Sets the payment state of a return item (e.g. to "Refunded") once a refund settles.</summary>
+    Task SetReturnPaymentStateAsync(
+        string orderId,
+        int orderVersion,
+        string returnItemId,
+        string paymentState,
         CancellationToken cancellationToken = default);
 }

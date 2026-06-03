@@ -30,4 +30,16 @@ public sealed class UnconfiguredCommercetoolsClient : ICommercetoolsClient
         string newTransactionState,
         CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException(Message);
+
+    public Task<IReadOnlyList<CtOrderSummary>> SearchOrdersAsync(
+        OrderSearchCriteria criteria, CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException(Message);
+
+    public Task SetReturnPaymentStateAsync(
+        string orderId,
+        int orderVersion,
+        string returnItemId,
+        string paymentState,
+        CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException(Message);
 }

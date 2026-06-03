@@ -1,4 +1,6 @@
 using Azure.Data.Tables;
+using commercetools.Sdk.Api;
+using commercetools.Sdk.Api.Client;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Refunds.Api.Processing;
@@ -56,9 +58,20 @@ public static class RefundsServiceRegistration
         // --- commercetools ---
         services.AddSingleton(new CommercetoolsOptions());
         services.AddSingleton(new OptimisticConcurrencyRetrier());
-        // The live SDK-backed client is the documented integration boundary; until configured,
-        // calls fail loudly rather than silently dropping refunds.
-        services.AddSingleton<ICommercetoolsClient, UnconfiguredCommercetoolsClient>();
+
+        // Use the real commercetools SDK client when configured; otherwise fall back to a
+        // placeholder that fails loudly (so the host still starts locally without creds).
+        if (!string.IsNullOrWhiteSpace(configuration["Commercetools:ClientId"]))
+        {
+            services.UseCommercetoolsApi(configuration, "Commercetools");
+            services.AddSingleton<ICommercetoolsClient>(sp =>
+                new SdkCommercetoolsClient(sp.GetRequiredService<ProjectApiRoot>()));
+        }
+        else
+        {
+            services.AddSingleton<ICommercetoolsClient, UnconfiguredCommercetoolsClient>();
+        }
+
         services.AddSingleton<ICommerceRepository>(sp => new CommercetoolsRepository(
             sp.GetRequiredService<ICommercetoolsClient>(),
             sp.GetRequiredService<OptimisticConcurrencyRetrier>(),

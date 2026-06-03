@@ -17,6 +17,10 @@ public sealed class FakeCommercetoolsClient : ICommercetoolsClient
 
     public (string PaymentId, int Version, string TransactionId, string State)? LastTransition { get; private set; }
 
+    public IReadOnlyList<CtOrderSummary> SearchResults { get; set; } = [];
+    public OrderSearchCriteria? LastSearch { get; private set; }
+    public (string OrderId, int Version, string ReturnItemId, string PaymentState)? LastReturnState { get; private set; }
+
     public Task<CtOrder> GetOrderAsync(string orderId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Order ?? throw new InvalidOperationException("Order not configured."));
 
@@ -46,6 +50,24 @@ public sealed class FakeCommercetoolsClient : ICommercetoolsClient
         CancellationToken cancellationToken = default)
     {
         LastTransition = (paymentId, paymentVersion, transactionId, newTransactionState);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<CtOrderSummary>> SearchOrdersAsync(
+        OrderSearchCriteria criteria, CancellationToken cancellationToken = default)
+    {
+        LastSearch = criteria;
+        return Task.FromResult(SearchResults);
+    }
+
+    public Task SetReturnPaymentStateAsync(
+        string orderId,
+        int orderVersion,
+        string returnItemId,
+        string paymentState,
+        CancellationToken cancellationToken = default)
+    {
+        LastReturnState = (orderId, orderVersion, returnItemId, paymentState);
         return Task.CompletedTask;
     }
 }
