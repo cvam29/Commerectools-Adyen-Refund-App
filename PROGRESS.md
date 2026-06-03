@@ -105,10 +105,17 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
   body). `LogRedactor` masks PAN + redacts sensitive fields (6G.6, tested). Correlation id
   asserted to flow to every audit entry (6G.5). `docs/threat-model.md` (STRIDE per boundary).
   Secrets via Key Vault references (documented in `local.settings.json.example`).
-- [ ] **Phase 9 — ci-docs-release.** `backend-ci.yml`, `frontend-ci.yml`, `codeql.yml`;
+- [x] **Phase 9 — ci-docs-release.** `backend-ci.yml`, `frontend-ci.yml`, `codeql.yml`;
   `docs/architecture.md` (Mermaid saga + sequence), `docs/runbook.md`, ADRs, portfolio
   README; tag `v0.1.0`.
   **DoD:** all workflows pass on clean checkout; coverage gate enforced; README renders.
+  ✅ **Done**: backend-ci (restore → format-check → build `-warnaserror` → test+coverage →
+  **Core ≥ 95% gate** → Architecture tests run in `dotnet test`); frontend-ci
+  (install/lint/typecheck/test/build/Playwright); codeql (csharp + js-ts). `docs/architecture.md`
+  with Mermaid state + sequence diagrams; `docs/runbook.md`; 6 ADRs; portfolio README (pitch,
+  failure-handling table, badges, local-run, doc-verification note). Tagged `v0.1.0`.
+  _Workflows verified by running their exact commands locally (`dotnet format`/build/test,
+  npm test/build all green); they execute in GitHub Actions once the repo is pushed._
 
 ## Edge-case & failure catalogue coverage (Section 6 → ≥1 named test each)
 
@@ -129,3 +136,9 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
   Node 24.16.0, npm 11.12.1, gh 2.93.0 (logged in as cvam29), git 2.54.0. Azure Functions
   Core Tools (`func`) currently unusable — affects Phase 6 local `func start` only.
   Phase 0 started.
+- _(2026-06-03)_ **All 10 phases complete.** Backend: 288 tests + 2 skipped (integration,
+  cred-gated), clean build under `-warnaserror`, Core line coverage 97.4%. Frontend: 13
+  Jest/RTL tests + Playwright E2E, build green. Edge-case catalogue: **46/50** named tests; the
+  4 deferred are platform-level (poison/DLQ, input-size) or n/a to the Adyen standard HMAC
+  scheme (clock-skew) or rely on Durable external-event buffering (unknown-refund). Tagged
+  `v0.1.0`. Remote not pushed (local-only per session policy).

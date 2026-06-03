@@ -37,19 +37,31 @@ jobs:
       - name: Build (warnings as errors)
         run: dotnet build --no-restore --configuration Release -warnaserror
 
-      - name: Test + coverage
+      - name: Test + coverage (Architecture tests run here too)
         run: >
           dotnet test --no-build --configuration Release
           --collect:"XPlat Code Coverage"
           --results-directory ./TestResults
           --logger "trx;LogFileName=test-results.trx"
 
-      # Architecture tests (hexagonal + no-float-money) run as part of dotnet test above;
-      # they live in Refunds.Tests/Architecture and fail the build on violation.
-
-      - name: Coverage gate (Core ≥ 95%)
-        # Phase 9 wires a real threshold (e.g. reportgenerator + fail-under). Placeholder.
-        run: echo "Coverage gate enforced in Phase 9."
+      - name: Coverage gate (Refunds.Core line coverage >= 95%)
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          paths = glob.glob('TestResults/**/coverage.cobertura.xml', recursive=True)
+          if not paths:
+              print('No coverage report found.'); sys.exit(1)
+          root = ET.parse(paths[0]).getroot()
+          covered = total = 0
+          for pkg in root.iter('package'):
+              if (pkg.get('name') or '').startswith('Refunds.Core'):
+                  for line in pkg.iter('line'):
+                      total += 1
+                      covered += 1 if int(line.get('hits')) > 0 else 0
+          rate = covered / total if total else 0.0
+          print(f'Refunds.Core line coverage: {covered}/{total} = {rate:.1%}')
+          sys.exit(0 if rate >= 0.95 else 1)
+          PY
 
       - name: Upload test results
         if: always()
