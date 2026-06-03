@@ -51,6 +51,36 @@ public class RefundValidatorTests
         Assert.Equal(1800, result.Calculation!.Total.ToInt64());   // (500×2)+800
     }
 
+    [Fact]
+    public void Valid_ItemsAndShipping_request_passes_with_items_plus_shipping()
+    {
+        var order = new OrderBuilder()
+            .WithLine("L1", 500, 2)
+            .WithLine("L2", 250, 2)   // left untouched — proves this is not a FullOrder refund
+            .WithShipping(800)
+            .Build();
+        var payment = new PaymentBuilder().WithCapture(3000).Build();
+        var request = new RefundRequestBuilder().WithMode(RefundMode.ItemsAndShipping).RefundLine("L1", 2).Build();
+
+        var result = RefundValidator.Validate(request, order, payment);
+
+        Assert.True(result.IsValid);
+        Assert.Equal(1800, result.Calculation!.Total.ToInt64());   // (500×2) + 800 shipping
+    }
+
+    [Fact]
+    public void ItemsAndShipping_quantity_exceeding_line_is_QuantityExceedsLine()
+    {
+        var order = new OrderBuilder().WithLine("L1", 500, 2).WithShipping(800).Build();
+        var payment = new PaymentBuilder().WithCapture(5000).Build();
+        var request = new RefundRequestBuilder().WithMode(RefundMode.ItemsAndShipping).RefundLine("L1", 3).Build();
+
+        var result = RefundValidator.Validate(request, order, payment);
+
+        Assert.False(result.IsValid);
+        Assert.True(result.HasError(RefundErrorCode.QuantityExceedsLine));
+    }
+
     // ---------- 6A. Validation & business rules ----------
 
     [Fact]

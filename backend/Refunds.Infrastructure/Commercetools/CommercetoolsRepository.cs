@@ -153,7 +153,8 @@ public sealed class CommercetoolsRepository : ICommerceRepository
             ["refundMode"] = refund.Mode.ToString(),
             ["refundLines"] = JsonSerializer.Serialize(
                 refund.Lines.Select(l => new { lineItemId = l.LineItemId, quantity = l.Quantity })),
-            ["shippingIncluded"] = refund.Mode is RefundMode.ShippingOnly or RefundMode.FullOrder,
+            ["shippingIncluded"] =
+                refund.Mode is RefundMode.ShippingOnly or RefundMode.FullOrder or RefundMode.ItemsAndShipping,
             ["correlationId"] = refund.CorrelationId,
         };
 

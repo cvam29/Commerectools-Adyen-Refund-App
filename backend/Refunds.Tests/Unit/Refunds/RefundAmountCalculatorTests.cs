@@ -113,6 +113,48 @@ public class RefundAmountCalculatorTests
     }
 
     [Fact]
+    public void ItemsAndShipping_is_selected_lines_plus_remaining_shipping()
+    {
+        // A partial return where shipping is also refunded: refund L1 ×2 AND the shipping,
+        // while leaving the rest of the order untouched. Distinct from FullOrder.
+        var order = new OrderBuilder()
+            .WithLine("L1", unitPriceMinor: 500, quantity: 3)
+            .WithLine("L2", unitPriceMinor: 250, quantity: 2)
+            .WithShipping(800)
+            .Build();
+        var request = new RefundRequestBuilder()
+            .WithMode(RefundMode.ItemsAndShipping)
+            .RefundLine("L1", 2)
+            .Build();
+
+        var result = RefundAmountCalculator.Calculate(request, order);
+
+        Assert.Equal(1000, result.ItemsAmount.ToInt64());      // 500 × 2 (L2 untouched)
+        Assert.Equal(800, result.ShippingAmount.ToInt64());
+        Assert.Equal(1800, result.Total.ToInt64());            // items + shipping
+    }
+
+    [Fact]
+    public void ItemsAndShipping_uses_only_the_remaining_shipping()
+    {
+        // 6A.12 parallel — shipping partly refunded already → only the remainder is added.
+        var order = new OrderBuilder()
+            .WithLine("L1", unitPriceMinor: 500, quantity: 2)
+            .WithShipping(amountMinor: 800, refundedMinor: 300)
+            .Build();
+        var request = new RefundRequestBuilder()
+            .WithMode(RefundMode.ItemsAndShipping)
+            .RefundLine("L1", 1)
+            .Build();
+
+        var result = RefundAmountCalculator.Calculate(request, order);
+
+        Assert.Equal(500, result.ItemsAmount.ToInt64());       // 500 × 1
+        Assert.Equal(500, result.ShippingAmount.ToInt64());    // 800 − 300
+        Assert.Equal(1000, result.Total.ToInt64());
+    }
+
+    [Fact]
     public void ZeroDecimal_currency_amounts_have_no_implicit_scaling()
     {
         // 6B.2 — JPY (0 fraction digits): ¥500 is 500 minor units, never ×100.

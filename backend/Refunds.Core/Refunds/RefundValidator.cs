@@ -53,6 +53,10 @@ public static class RefundValidator
         switch (request.Mode)
         {
             case RefundMode.ItemOnly:
+            case RefundMode.ItemsAndShipping:
+                // Both validate the selected lines identically; they differ only in whether the
+                // calculator adds shipping. ItemsAndShipping tolerates zero remaining shipping —
+                // the positive-amount check below still rejects a wholly-empty refund.
                 var lineErrors = ValidateItemLines(request, order);
                 if (lineErrors.Count > 0)
                 {

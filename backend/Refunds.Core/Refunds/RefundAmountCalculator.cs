@@ -23,11 +23,31 @@ public static class RefundAmountCalculator
             RefundMode.ItemOnly => CalculateItemOnly(request, order, zero),
             RefundMode.ShippingOnly => CalculateShippingOnly(order, zero),
             RefundMode.FullOrder => CalculateFullOrder(order, zero),
+            RefundMode.ItemsAndShipping => CalculateItemsAndShipping(request, order, zero),
             _ => throw new ArgumentOutOfRangeException(nameof(request), request.Mode, "Unknown refund mode."),
         };
     }
 
     private static RefundCalculation CalculateItemOnly(RefundRequest request, OrderSnapshot order, Money zero)
+    {
+        var (items, breakdown) = SumSelectedLines(request, order, zero);
+
+        // ItemOnly never includes shipping (6A.11).
+        return new RefundCalculation(items, items, zero, breakdown);
+    }
+
+    private static RefundCalculation CalculateItemsAndShipping(RefundRequest request, OrderSnapshot order, Money zero)
+    {
+        var (items, breakdown) = SumSelectedLines(request, order, zero);
+
+        // Selected lines + whatever shipping remains (may be zero if already refunded).
+        var shipping = order.ShippingRefundable;
+        return new RefundCalculation(items.Add(shipping), items, shipping, breakdown);
+    }
+
+    /// <summary>Sums the caller-selected lines (unit price × qty) into an items total + breakdown.</summary>
+    private static (Money Items, List<LineRefundBreakdown> Breakdown) SumSelectedLines(
+        RefundRequest request, OrderSnapshot order, Money zero)
     {
         var items = zero;
         var breakdown = new List<LineRefundBreakdown>(request.Lines.Count);
@@ -43,8 +63,7 @@ public static class RefundAmountCalculator
             breakdown.Add(new LineRefundBreakdown(line.LineItemId, line.Quantity, amount));
         }
 
-        // ItemOnly never includes shipping (6A.11).
-        return new RefundCalculation(items, items, zero, breakdown);
+        return (items, breakdown);
     }
 
     private static RefundCalculation CalculateShippingOnly(OrderSnapshot order, Money zero)

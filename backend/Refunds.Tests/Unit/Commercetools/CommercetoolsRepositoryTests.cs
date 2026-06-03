@@ -81,6 +81,23 @@ public class CommercetoolsRepositoryTests
     }
 
     [Fact]
+    public async Task AddPendingRefundTransaction_marks_shipping_included_for_ItemsAndShipping()
+    {
+        _client.Payment = new CtPayment("pay-1", 5, "USD", new CtMoney(3000, "USD", 2), [], "psp-original");
+        var refund = new RefundRecordBuilder()
+            .WithMode(RefundMode.ItemsAndShipping)
+            .WithAmount(new Money(1800, Currency.FromCode("USD")))
+            .InState(RefundState.Validated)
+            .Build();
+
+        await _repository.AddPendingRefundTransactionAsync(refund);
+
+        var draft = Assert.Single(_client.AddedDrafts);
+        Assert.Equal("ItemsAndShipping", draft.CustomFields["refundMode"]);
+        Assert.Equal(true, draft.CustomFields["shippingIncluded"]);
+    }
+
+    [Fact]
     public async Task AddPendingRefundTransaction_retries_on_409_then_succeeds()   // 6C.4
     {
         _client.Payment = new CtPayment("pay-1", 5, "USD", new CtMoney(2000, "USD", 2), [], "psp-original");
