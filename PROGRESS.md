@@ -32,9 +32,15 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
   Order/Payment/RefundRequest builders. All 12 of 6A + all 5 of 6B are named tests; one valid
   fixture per mode. **Core line-rate 95.8%** (116 tests green). RefundValidator 98.3%,
   RefundAmountCalculator 96.8%.
-- [ ] **Phase 3 — tdd-core-saga.** `RefundStateMachine` + `RefundSaga` logic, mocked
+- [x] **Phase 3 — tdd-core-saga.** `RefundStateMachine` + `RefundSaga` logic, mocked
   collaborators; 6C + 6F at logic level.
   **DoD:** every 6C & 6F case named; illegal-transition matrix fully covered.
+  ✅ **Done**: state machine (full 9×9 matrix theory; indeterminate never re-submits; terminal
+  immutable) then saga (ExecuteAsync/ResumeAsync/ReconcileAsync). Logic-level cases:
+  6C.1/2/3/5 and 6F.1/2/4/5 named tests; audit-per-transition asserted. In-memory
+  stores (atomic `TryAdd` reserve) + NSubstitute gateway/commerce. **Core line coverage 97.4%,
+  215 tests green.** Deferred to owning phases: 6C.4 (ct 409 → Phase 5), 6F.3 (poison/DLQ →
+  Phase 6), 6F.6 (orchestration timeout → Phase 6), 6F.7 (clock skew → Phase 4 HMAC).
 - [ ] **Phase 4 — adyen-integrator (Infra).** `AdyenPaymentGateway`, `AdyenHmacValidator`,
   Idempotency-Key header, response classification (6D), circuit breaker + bounded retry.
   **DoD:** HMAC pass/fail tested; classification incl. timeout/429/5xx/4xx; Adyen Checkout
@@ -71,12 +77,12 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
 |-------|------|------:|----------|--------:|
 | 6A | Validation & business rules | 12 | 2 | **12/12** ✅ |
 | 6B | Money & data integrity | 5 | 2 | **5/5** ✅ |
-| 6C | Concurrency & idempotency | 5 | 3 (logic) + 5 (store) | 0/5 |
+| 6C | Concurrency & idempotency | 5 | 3 (logic) + 5 (store) | 4/5 (6C.4 → P5) |
 | 6D | Gateway (Adyen) failures | 7 | 4 | 0/7 |
 | 6E | Webhook failures | 7 | 4 + 6 | 0/7 |
-| 6F | Workflow, infra & operations | 7 | 3 + 6 | 0/7 |
+| 6F | Workflow, infra & operations | 7 | 3 + 6 | 4/7 (6F.3/6/7 → P6/P4) |
 | 6G | Security, authz & audit | 7 | 8 | 0/7 |
-| | **Total** | **50** | | **17/50** |
+| | **Total** | **50** | | **25/50** |
 
 ## Log
 
