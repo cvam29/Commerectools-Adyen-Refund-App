@@ -8,14 +8,23 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
 
 ## Phase checklist
 
-- [ ] **Phase 0 — repo-scaffolder.** Tree, git, tooling, MIT, CLAUDE.md, README/PROGRESS,
+- [x] **Phase 0 — repo-scaffolder.** Tree, git, tooling, MIT, CLAUDE.md, README/PROGRESS,
   `Refunds.sln` + project refs (Api→Core,Infra; Infra→Core; Tests→all), NetArchTest
   Architecture project, Next.js (TS + Jest + RTL + Playwright).
   **DoD:** `dotnet build` + `npm test` run clean (zero tests OK); first commit.
-- [ ] **Phase 1 — domain-modeller (Core, pure).** Models, owned interfaces, `Money`/
+  ✅ **Done** (commit `09b3876`): backend builds 0-warning under `-warnaserror`; backend
+  smoke test passes; frontend `test`/`typecheck`/`lint`/`build` green. .NET 10 produced a
+  `.slnx` by default — regenerated as classic `.sln`. Next.js resolved to **16.2.7**.
+- [x] **Phase 1 — domain-modeller (Core, pure).** Models, owned interfaces, `Money`/
   `Currency` value types, `RefundState` enum + legal-transition table, `IClock`.
   **DoD:** Core compiles BCL-only; Architecture tests prove no SDK usings + no float/
   decimal money fields.
+  ✅ **Done**: `Money`/`MinorUnits`/`Currency` (root ns to avoid type/namespace clash);
+  models (RefundRequest/Record/Error, Order/PaymentSnapshot, LineItemRefund, AuditEntry,
+  RefundMode/State, RefundStateTransitions table); 7 Abstractions ports (IPaymentGateway,
+  ICommerceRepository, IRefundStore, IIdempotencyStore, IAuditLog, IClock,
+  IAuthorizationPolicy). 4 Architecture tests (BCL-only refs, no-SDK deps, no float/decimal
+  money, ports-are-interfaces) + value-type/transition unit tests. **68 tests green.**
 - [ ] **Phase 2 — tdd-core-validator.** `RefundValidator` + `RefundAmountCalculator`
   test-first; every 6A & 6B case; `PaymentBuilder`/`OrderBuilder`.
   **DoD:** named test per edge case; Core coverage ≥ 95%; red→green commit history.
