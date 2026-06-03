@@ -25,9 +25,13 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
   ICommerceRepository, IRefundStore, IIdempotencyStore, IAuditLog, IClock,
   IAuthorizationPolicy). 4 Architecture tests (BCL-only refs, no-SDK deps, no float/decimal
   money, ports-are-interfaces) + value-type/transition unit tests. **68 tests green.**
-- [ ] **Phase 2 — tdd-core-validator.** `RefundValidator` + `RefundAmountCalculator`
+- [x] **Phase 2 — tdd-core-validator.** `RefundValidator` + `RefundAmountCalculator`
   test-first; every 6A & 6B case; `PaymentBuilder`/`OrderBuilder`.
   **DoD:** named test per edge case; Core coverage ≥ 95%; red→green commit history.
+  ✅ **Done**: calculator (8 tests) then validator (15 tests) red→green in separate commits;
+  Order/Payment/RefundRequest builders. All 12 of 6A + all 5 of 6B are named tests; one valid
+  fixture per mode. **Core line-rate 95.8%** (116 tests green). RefundValidator 98.3%,
+  RefundAmountCalculator 96.8%.
 - [ ] **Phase 3 — tdd-core-saga.** `RefundStateMachine` + `RefundSaga` logic, mocked
   collaborators; 6C + 6F at logic level.
   **DoD:** every 6C & 6F case named; illegal-transition matrix fully covered.
@@ -65,14 +69,14 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
 
 | Group | Area | Cases | Phase(s) | Covered |
 |-------|------|------:|----------|--------:|
-| 6A | Validation & business rules | 12 | 2 | 0/12 |
-| 6B | Money & data integrity | 5 | 2 | 0/5 |
+| 6A | Validation & business rules | 12 | 2 | **12/12** ✅ |
+| 6B | Money & data integrity | 5 | 2 | **5/5** ✅ |
 | 6C | Concurrency & idempotency | 5 | 3 (logic) + 5 (store) | 0/5 |
 | 6D | Gateway (Adyen) failures | 7 | 4 | 0/7 |
 | 6E | Webhook failures | 7 | 4 + 6 | 0/7 |
 | 6F | Workflow, infra & operations | 7 | 3 + 6 | 0/7 |
 | 6G | Security, authz & audit | 7 | 8 | 0/7 |
-| | **Total** | **50** | | **0/50** |
+| | **Total** | **50** | | **17/50** |
 
 ## Log
 
