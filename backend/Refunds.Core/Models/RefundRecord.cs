@@ -37,6 +37,9 @@ public sealed record RefundRecord
     /// <summary>Optimistic-concurrency token for the store (ETag/version). Null until persisted.</summary>
     public string? ETag { get; init; }
 
+    /// <summary>Optional: the commercetools return item this refund settles.</summary>
+    public string? ReturnItemId { get; init; }
+
     /// <summary>Whether the saga has reached a terminal, immutable state.</summary>
     public bool IsTerminal => RefundStateTransitions.IsTerminal(State);
 }

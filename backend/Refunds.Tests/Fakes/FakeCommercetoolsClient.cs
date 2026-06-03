@@ -1,3 +1,4 @@
+using Refunds.Core.Models;
 using Refunds.Infrastructure.Commercetools;
 
 namespace Refunds.Tests.Fakes;

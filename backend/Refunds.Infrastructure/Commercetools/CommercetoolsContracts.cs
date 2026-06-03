@@ -1,3 +1,5 @@
+using Refunds.Core.Models;
+
 namespace Refunds.Infrastructure.Commercetools;
 
 /// <summary>commercetools money: integer cent amount + currency + fraction digits.</summary>
@@ -31,9 +33,6 @@ public sealed record CtOrderSummary(
     string? OrderNumber,
     string? CustomerEmail,
     CtMoney TotalPrice);
-
-/// <summary>Search criteria — any combination of order id, order number, or customer email.</summary>
-public sealed record OrderSearchCriteria(string? OrderId = null, string? OrderNumber = null, string? CustomerEmail = null);
 
 /// <summary>A commercetools payment transaction (type Charge/Refund; state Initial/Pending/Success/Failure).</summary>
 public sealed record CtPaymentTransaction(string Id, string Type, string State, CtMoney Amount, string? InteractionId);

@@ -34,4 +34,7 @@ public sealed record RefundRequest
 
     /// <summary>The caller's roles (from the authenticated principal), used for authorization.</summary>
     public IReadOnlyCollection<string> Roles { get; init; } = [];
+
+    /// <summary>Optional: the commercetools return item this refund settles; its payment state is updated on success.</summary>
+    public string? ReturnItemId { get; init; }
 }

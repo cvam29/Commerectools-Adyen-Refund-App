@@ -29,4 +29,15 @@ public interface ICommerceRepository
         string gatewayReference,
         RefundState newState,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Finds orders by id, order number, or customer email (for the order-lookup UI).</summary>
+    Task<IReadOnlyList<OrderSummary>> SearchOrdersAsync(
+        OrderSearchCriteria criteria, CancellationToken cancellationToken = default);
+
+    /// <summary>Sets a return item's payment state (e.g. "Refunded") once its refund settles.</summary>
+    Task SetReturnPaymentStateAsync(
+        string orderId,
+        string returnItemId,
+        string paymentState,
+        CancellationToken cancellationToken = default);
 }

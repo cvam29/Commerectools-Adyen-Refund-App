@@ -95,6 +95,49 @@ public class CommercetoolsRepositoryTests
     }
 
     [Fact]
+    public async Task SearchOrdersAsync_maps_matches_to_summaries()
+    {
+        _client.SearchResults =
+        [
+            new CtOrderSummary("o1", "1001", "a@b.com", new CtMoney(5000, "USD", 2)),
+        ];
+
+        var results = await _repository.SearchOrdersAsync(new OrderSearchCriteria(OrderNumber: "1001"));
+
+        var summary = Assert.Single(results);
+        Assert.Equal("o1", summary.OrderId);
+        Assert.Equal("1001", summary.OrderNumber);
+        Assert.Equal(5000, summary.Total.ToInt64());
+        Assert.Equal("1001", _client.LastSearch!.OrderNumber);
+    }
+
+    [Fact]
+    public async Task SetReturnPaymentStateAsync_uses_the_current_order_version()
+    {
+        _client.Order = new CtOrder("o1", "USD", [], new CtMoney(0, "USD", 2), Version: 9);
+
+        await _repository.SetReturnPaymentStateAsync("o1", "ret-1", "Refunded");
+
+        Assert.Equal(("o1", 9, "ret-1", "Refunded"), _client.LastReturnState);
+    }
+
+    [Fact]
+    public async Task GetOrderAsync_maps_return_items()
+    {
+        _client.Order = new CtOrder(
+            "o1", "USD",
+            [new CtOrderLine("L1", new CtMoney(500, "USD", 2), 1)],
+            new CtMoney(0, "USD", 2),
+            Returns: [new CtReturnItem("ret-1", "L1", 1, "Returned", "NonRefundable")]);
+
+        var order = await _repository.GetOrderAsync("o1");
+
+        var ret = Assert.Single(order.Returns);
+        Assert.Equal("ret-1", ret.ReturnItemId);
+        Assert.Equal("L1", ret.LineItemId);
+    }
+
+    [Fact]
     public async Task TransitionRefundTransaction_transitions_the_matching_transaction()
     {
         _client.Payment = new CtPayment(

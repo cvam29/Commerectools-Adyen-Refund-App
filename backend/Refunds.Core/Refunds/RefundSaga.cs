@@ -96,6 +96,7 @@ public sealed class RefundSaga
             State = RefundState.Requested,
             CorrelationId = request.CorrelationId,
             RequestedBy = request.RequestedBy,
+            ReturnItemId = request.ReturnItemId,
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -175,6 +176,7 @@ public sealed class RefundSaga
             await _commerce.TransitionRefundTransactionAsync(
                 record.PaymentId, record.GatewayReference ?? string.Empty, RefundState.Succeeded, cancellationToken)
                 .ConfigureAwait(false);
+            await SettleReturnIfPresentAsync(record, cancellationToken).ConfigureAwait(false);
             return record;
         }
 
@@ -221,7 +223,21 @@ public sealed class RefundSaga
             record.PaymentId, record.GatewayReference ?? string.Empty, outcome, cancellationToken)
             .ConfigureAwait(false);
 
+        if (outcome == RefundState.Succeeded)
+        {
+            await SettleReturnIfPresentAsync(record, cancellationToken).ConfigureAwait(false);
+        }
+
         return record;
+    }
+
+    private async Task SettleReturnIfPresentAsync(RefundRecord record, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(record.ReturnItemId))
+        {
+            await _commerce.SetReturnPaymentStateAsync(record.OrderId, record.ReturnItemId, "Refunded", cancellationToken)
+                .ConfigureAwait(false);
+        }
     }
 
     // -------------------------------------------------------------------------------------
@@ -384,5 +400,6 @@ public sealed class RefundSaga
         Currency = record.Amount.Currency,
         CorrelationId = record.CorrelationId,
         RequestedBy = record.RequestedBy,
+        ReturnItemId = record.ReturnItemId,
     };
 }

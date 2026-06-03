@@ -36,4 +36,19 @@ public sealed record OrderSnapshot(
 
     /// <summary>True when there is no shipping left to refund (already fully refunded).</summary>
     public bool ShippingFullyRefunded => !ShippingRefundable.IsPositive;
+
+    /// <summary>Return items recorded against the order (commercetools returnInfo). Optional.</summary>
+    public IReadOnlyList<ReturnItemSnapshot> Returns { get; init; } = [];
 }
+
+/// <summary>
+/// A return item from the order's return history (commercetools <c>returnInfo</c>). A refund
+/// can be associated with a return; when it settles, the return's payment state is set to
+/// <c>Refunded</c>.
+/// </summary>
+public sealed record ReturnItemSnapshot(
+    string ReturnItemId,
+    string LineItemId,
+    int Quantity,
+    string? ShipmentState,
+    string? PaymentState);

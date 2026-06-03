@@ -1,3 +1,5 @@
+using Refunds.Core.Models;
+
 namespace Refunds.Infrastructure.Commercetools;
 
 /// <summary>

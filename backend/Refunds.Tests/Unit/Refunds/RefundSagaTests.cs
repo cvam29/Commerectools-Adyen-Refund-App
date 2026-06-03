@@ -278,6 +278,23 @@ public class RefundSagaTests
     }
 
     [Fact]
+    public async Task ApplyWebhookOutcome_marks_the_associated_return_refunded_on_success()
+    {
+        var awaiting = new RefundRecordBuilder()
+            .WithRefundId("r-ret")
+            .InState(RefundState.AwaitingWebhook)
+            .WithGatewayReference("psp-1")
+            .WithReturnItemId("return-item-1")
+            .Build();
+        await _store.SaveAsync(awaiting);
+
+        await _saga.ApplyWebhookOutcomeAsync("r-ret", RefundState.Succeeded);
+
+        await _commerce.Received().SetReturnPaymentStateAsync(
+            awaiting.OrderId, "return-item-1", "Refunded", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task ApplyWebhookOutcome_ignores_an_out_of_order_event_on_a_terminal_refund()   // 6E.3
     {
         var settled = new RefundRecordBuilder().WithRefundId("r-done").InState(RefundState.Succeeded).Build();

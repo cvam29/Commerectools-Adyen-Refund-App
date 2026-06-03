@@ -1,9 +1,9 @@
 using commercetools.Sdk.Api.Client;
-using commercetools.Sdk.Api.Models.Carts;
 using commercetools.Sdk.Api.Models.Common;
 using commercetools.Sdk.Api.Models.Orders;
 using commercetools.Sdk.Api.Models.Payments;
 using commercetools.Sdk.Api.Models.Types;
+using Refunds.Core.Models;
 using CtError = commercetools.Base.Client.Error;
 
 namespace Refunds.Infrastructure.Commercetools;

@@ -17,6 +17,7 @@ public sealed class RefundRecordBuilder
     private RefundState _state = RefundState.Requested;
     private string? _gatewayReference;
     private string? _etag;
+    private string? _returnItemId;
     private readonly DateTimeOffset _created = DateTimeOffset.UnixEpoch;
 
     public RefundRecordBuilder WithRefundId(string id)
@@ -61,6 +62,12 @@ public sealed class RefundRecordBuilder
         return this;
     }
 
+    public RefundRecordBuilder WithReturnItemId(string? returnItemId)
+    {
+        _returnItemId = returnItemId;
+        return this;
+    }
+
     public RefundRecord Build() => new()
     {
         RefundId = _refundId,
@@ -74,6 +81,7 @@ public sealed class RefundRecordBuilder
         RequestedBy = _requestedBy,
         GatewayReference = _gatewayReference,
         ETag = _etag,
+        ReturnItemId = _returnItemId,
         CreatedAt = _created,
         UpdatedAt = _created,
     };

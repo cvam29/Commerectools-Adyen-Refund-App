@@ -39,12 +39,49 @@ public sealed class CommercetoolsRepository : ICommerceRepository
             .Select(l => new OrderLineSnapshot(l.Id, ToMoney(l.UnitPrice), l.Quantity, l.QuantityRefunded))
             .ToList();
 
+        var returns = order.Returns?
+            .Select(r => new ReturnItemSnapshot(r.ReturnItemId, r.LineItemId, r.Quantity, r.ShipmentState, r.PaymentState))
+            .ToList() ?? [];
+
         return new OrderSnapshot(
             order.Id,
             currency,
             lines,
             ToMoney(order.ShippingPrice),
-            new Money(order.ShippingRefundedCentAmount, currency));
+            new Money(order.ShippingRefundedCentAmount, currency))
+        {
+            Returns = returns,
+        };
+    }
+
+    public async Task<IReadOnlyList<OrderSummary>> SearchOrdersAsync(
+        OrderSearchCriteria criteria, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(criteria);
+        if (criteria.IsEmpty)
+        {
+            return [];
+        }
+
+        var matches = await _client.SearchOrdersAsync(criteria, cancellationToken).ConfigureAwait(false);
+        return matches
+            .Select(m => new OrderSummary(m.Id, m.OrderNumber, m.CustomerEmail, ToMoney(m.TotalPrice)))
+            .ToList();
+    }
+
+    public Task SetReturnPaymentStateAsync(
+        string orderId, string returnItemId, string paymentState, CancellationToken cancellationToken = default)
+    {
+        return _retrier.ExecuteAsync(
+            async token =>
+            {
+                var order = await _client.GetOrderAsync(orderId, token).ConfigureAwait(false);
+                await _client.SetReturnPaymentStateAsync(orderId, (int)order.Version, returnItemId, paymentState, token)
+                    .ConfigureAwait(false);
+                return true;
+            },
+            IsConflict,
+            cancellationToken);
     }
 
     public async Task<PaymentSnapshot> GetPaymentAsync(string paymentId, CancellationToken cancellationToken = default)
