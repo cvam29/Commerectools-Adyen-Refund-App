@@ -1,6 +1,7 @@
 name: frontend-ci
 
 on:
+  workflow_dispatch:   # allow manual runs (e.g. to seed the status badge)
   push:
     branches: [main]
     paths: ['frontend/**', '.github/workflows/frontend-ci.yml']
