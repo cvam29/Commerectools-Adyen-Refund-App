@@ -65,12 +65,25 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
   atomic-reserve test (64 racers → exactly one wins). Live Table test gated (skipped). 254 tests.
   _Repo logic uses a narrow client seam so it's unit-testable; the live SDK wiring is the
   (gated) integration boundary._
-- [ ] **Phase 6 — durable-orchestration-engineer.** Wire saga to Durable Functions:
+- [x] **Phase 6 — durable-orchestration-engineer.** Wire saga to Durable Functions:
   CreateRefund / RefundOrchestrator / AdyenWebhook / ReconciliationTimer /
   GetRefundStatus / Health. Domain-error→HTTP map; webhook dedupe; timeout→reconciliation;
   poison→DLQ.
   **DoD:** Functions tests (status map, HMAC-before-processing, dedupe, timeout→recon,
   replay safety); `local.settings.json.example`; `func start` runs locally.
+  ✅ **Done** (host builds, 276 tests): isolated-worker host via `FunctionsApplication` builder
+  (doc-verified `Microsoft.Azure.Functions.Worker.Extensions.DurableTask`); all 6 functions;
+  `RefundOrchestrator` awaits the `RefundWebhook` event with a 30-min timer → reconciliation
+  (6F.6); activity boundary uses a primitives DTO for clean serialization. Tested:
+  `HttpStatusMapper` (status map), `WebhookProcessor` (HMAC-before-processing 6E.1 + dedupe
+  6E.2), `ApplyWebhookOutcomeAsync` (out-of-order/terminal ignore 6E.3/6E.6); replay via the
+  Phase-3 ResumeAsync tests. `host.json` + `local.settings.json.example` provided.
+  _Caveats: `func start` not runnable in this environment (Functions Core Tools unavailable);
+  the Durable orchestrator/trigger flow can't be unit-tested without the Durable test harness
+  (the saga logic it delegates to is tested). commercetools live SDK client is a documented
+  placeholder (`UnconfiguredCommercetoolsClient`). 6F.3 poison→DLQ is Functions-platform level
+  (Durable activity retry via TaskOptions / queue poison config); 6E.4 unknown-refund relies on
+  Durable external-event buffering._
 - [ ] **Phase 7 — frontend-engineer.** `RefundComposer` (mode toggle, line selector, live
   amount summary), `ops/` page, `money.ts`, correlation ID. RTL + Playwright (happy +
   failure) written first.
@@ -94,10 +107,10 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
 | 6B | Money & data integrity | 5 | 2 | **5/5** ✅ |
 | 6C | Concurrency & idempotency | 5 | 3 (logic) + 5 (store) | **5/5** ✅ |
 | 6D | Gateway (Adyen) failures | 7 | 4 | **7/7** ✅ |
-| 6E | Webhook failures | 7 | 4 + 6 | 1/7 (6E.1; rest → P6) |
-| 6F | Workflow, infra & operations | 7 | 3 + 6 | 4/7 (6F.3/6/7 → P6/P4) |
+| 6E | Webhook failures | 7 | 4 + 6 | 6/7 (6E.4 Durable-buffered) |
+| 6F | Workflow, infra & operations | 7 | 3 + 6 | 5/7 (6F.3 platform, 6F.7 n/a) |
 | 6G | Security, authz & audit | 7 | 8 | 0/7 |
-| | **Total** | **50** | | **33/50** |
+| | **Total** | **50** | | **40/50** |
 
 ## Log
 

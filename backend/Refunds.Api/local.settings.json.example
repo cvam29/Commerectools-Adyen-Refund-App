@@ -1,0 +1,18 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+
+    "Adyen:ApiKey": "<your-adyen-api-key>",
+    "Adyen:MerchantAccount": "<your-adyen-merchant-account>",
+    "Adyen:HmacKey": "<your-adyen-hmac-key-hex>",
+    "Adyen:BaseUrl": "https://checkout-test.adyen.com",
+
+    "Commercetools:ProjectKey": "<your-ct-project-key>",
+    "Commercetools:ClientId": "<your-ct-client-id>",
+    "Commercetools:ClientSecret": "<your-ct-client-secret>",
+    "Commercetools:AuthUrl": "https://auth.<region>.commercetools.com",
+    "Commercetools:ApiUrl": "https://api.<region>.commercetools.com"
+  }
+}

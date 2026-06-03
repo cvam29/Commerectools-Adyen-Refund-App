@@ -256,4 +256,45 @@ public class RefundSagaTests
 
         Assert.Equal(RefundState.Failed, result.State);
     }
+
+    // ---------- Webhook outcome application (6E) ----------
+
+    [Fact]
+    public async Task ApplyWebhookOutcome_transitions_awaiting_webhook_to_succeeded()
+    {
+        var awaiting = new RefundRecordBuilder()
+            .WithRefundId("r-wh")
+            .InState(RefundState.AwaitingWebhook)
+            .WithGatewayReference("psp-1")
+            .Build();
+        await _store.SaveAsync(awaiting);
+
+        var result = await _saga.ApplyWebhookOutcomeAsync("r-wh", RefundState.Succeeded);
+
+        Assert.Equal(RefundState.Succeeded, result.State);
+        await _commerce.Received().TransitionRefundTransactionAsync(
+            Arg.Any<string>(), Arg.Any<string>(), RefundState.Succeeded, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ApplyWebhookOutcome_ignores_an_out_of_order_event_on_a_terminal_refund()   // 6E.3
+    {
+        var settled = new RefundRecordBuilder().WithRefundId("r-done").InState(RefundState.Succeeded).Build();
+        await _store.SaveAsync(settled);
+
+        var result = await _saga.ApplyWebhookOutcomeAsync("r-done", RefundState.Failed);   // late failure
+
+        Assert.Equal(RefundState.Succeeded, result.State);   // unchanged — terminal is immutable
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_uses_the_supplied_refund_id_as_the_identity()
+    {
+        GivenValidOrderAndPayment();
+        GatewayReturns(GatewayOutcome.Success);
+
+        var record = await _saga.ExecuteAsync(FullOrder(), refundId: "host-supplied-id");
+
+        Assert.Equal("host-supplied-id", record.RefundId);
+    }
 }

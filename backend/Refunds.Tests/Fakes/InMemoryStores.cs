@@ -22,6 +22,14 @@ public sealed class InMemoryRefundStore : IRefundStore
         _byId[record.RefundId] = saved;
         return Task.FromResult(saved);
     }
+
+    public Task<IReadOnlyList<RefundRecord>> GetStuckRefundsAsync(CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<RefundRecord> stuck = _byId.Values
+            .Where(r => r.State is RefundState.AwaitingWebhook or RefundState.Indeterminate or RefundState.Reconciling)
+            .ToList();
+        return Task.FromResult(stuck);
+    }
 }
 
 /// <summary>

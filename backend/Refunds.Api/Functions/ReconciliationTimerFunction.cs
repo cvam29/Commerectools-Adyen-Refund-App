@@ -1,0 +1,46 @@
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.Extensions.Logging;
+using Refunds.Core.Abstractions;
+using Refunds.Core.Refunds;
+
+namespace Refunds.Api.Functions;
+
+/// <summary>
+/// Periodically sweeps refunds stuck in AwaitingWebhook / Indeterminate / Reconciling and
+/// reconciles each against the gateway (the source of truth), converging them to a terminal
+/// state (SETUP PROMPT 6F). This is the safety net for missing/late webhooks and parked
+/// indeterminate outcomes.
+/// </summary>
+public sealed class ReconciliationTimerFunction
+{
+    private readonly IRefundStore _store;
+    private readonly RefundSaga _saga;
+    private readonly ILogger<ReconciliationTimerFunction> _logger;
+
+    public ReconciliationTimerFunction(IRefundStore store, RefundSaga saga, ILogger<ReconciliationTimerFunction> logger)
+    {
+        _store = store;
+        _saga = saga;
+        _logger = logger;
+    }
+
+    // Every 5 minutes.
+    [Function(nameof(ReconciliationTimerFunction))]
+    public async Task Run([TimerTrigger("0 */5 * * * *")] TimerInfo timer, CancellationToken cancellationToken)
+    {
+        var stuck = await _store.GetStuckRefundsAsync(cancellationToken);
+        _logger.LogInformation("Reconciliation sweep found {Count} stuck refund(s).", stuck.Count);
+
+        foreach (var record in stuck)
+        {
+            try
+            {
+                await _saga.ReconcileAsync(record.RefundId, cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogError(ex, "Reconciliation failed for refund {RefundId}.", record.RefundId);
+            }
+        }
+    }
+}

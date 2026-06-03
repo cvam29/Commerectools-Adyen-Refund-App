@@ -70,6 +70,20 @@ public sealed class TableRefundStore : IRefundStore
         return record with { ETag = response.Headers.ETag?.ToString() };
     }
 
+    public async Task<IReadOnlyList<RefundRecord>> GetStuckRefundsAsync(CancellationToken cancellationToken = default)
+    {
+        var filter = TableClient.CreateQueryFilter(
+            $"State eq {nameof(RefundState.AwaitingWebhook)} or State eq {nameof(RefundState.Indeterminate)} or State eq {nameof(RefundState.Reconciling)}");
+
+        var stuck = new List<RefundRecord>();
+        await foreach (var entity in _table.QueryAsync<TableEntity>(filter, cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            stuck.Add(FromEntity(entity));
+        }
+
+        return stuck;
+    }
+
     private static RefundRecord FromEntity(TableEntity entity)
     {
         var record = RefundRecordJson.Deserialize(entity.GetString("Json"));

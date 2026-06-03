@@ -62,11 +62,16 @@ public sealed class RefundSaga
     /// Creates (or replays) a refund. Atomically reserves the idempotency key; the loser of a
     /// race (or a re-submit) returns the existing record without any second gateway call.
     /// </summary>
-    public async Task<RefundRecord> ExecuteAsync(RefundRequest request, CancellationToken cancellationToken = default)
+    public async Task<RefundRecord> ExecuteAsync(
+        RefundRequest request,
+        string? refundId = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var refundId = _idGenerator.NewId();
+        // The host supplies the orchestration instance id as the refund id so that the Adyen
+        // merchantReference and the webhook routing all share one identity; otherwise generate.
+        refundId ??= _idGenerator.NewId();
         var won = await _idempotency.TryReserveAsync(request.IdempotencyKey, refundId, cancellationToken)
             .ConfigureAwait(false);
 
@@ -187,6 +192,31 @@ public sealed class RefundSaga
         }
 
         // Still unknown (timeout/retryable): leave in Reconciling for a later sweep.
+        return record;
+    }
+
+    /// <summary>
+    /// Applies a confirmed webhook outcome (<c>Succeeded</c>/<c>Failed</c>). A late or
+    /// out-of-order webhook for an already-terminal refund — or any illegal transition — is a
+    /// no-op (SETUP PROMPT 6E.3 / 6E.6). On success/failure the commerce transaction is updated.
+    /// </summary>
+    public async Task<RefundRecord> ApplyWebhookOutcomeAsync(
+        string refundId, RefundState outcome, CancellationToken cancellationToken = default)
+    {
+        var record = await LoadAsync(refundId, cancellationToken).ConfigureAwait(false);
+
+        if (record.IsTerminal || !_stateMachine.CanTransition(record, outcome))
+        {
+            return record;   // ignore late/duplicate/out-of-order webhook
+        }
+
+        record = await TransitionAsync(
+            record, outcome, "webhook", $"gateway webhook: {outcome}", cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+        await _commerce.TransitionRefundTransactionAsync(
+            record.PaymentId, record.GatewayReference ?? string.Empty, outcome, cancellationToken)
+            .ConfigureAwait(false);
+
         return record;
     }
 

@@ -19,4 +19,11 @@ public interface IRefundStore
     /// Returns the saved record (with refreshed ETag).
     /// </summary>
     Task<RefundRecord> SaveAsync(RefundRecord record, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns refunds that are not terminal and not in flight to a client — i.e. stuck in
+    /// <see cref="RefundState.AwaitingWebhook"/>, <see cref="RefundState.Indeterminate"/>, or
+    /// <see cref="RefundState.Reconciling"/> — for the reconciliation sweep (SETUP PROMPT 6F).
+    /// </summary>
+    Task<IReadOnlyList<RefundRecord>> GetStuckRefundsAsync(CancellationToken cancellationToken = default);
 }
