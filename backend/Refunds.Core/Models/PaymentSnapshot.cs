@@ -11,7 +11,8 @@ public sealed record PaymentSnapshot(
     Currency Currency,
     Money Authorized,
     Money Captured,
-    Money Refunded)
+    Money Refunded,
+    string? GatewayReference = null)
 {
     /// <summary>Money still eligible to refund at the payment level (Captured − Refunded).</summary>
     public Money Refundable => Captured.Subtract(Refunded);

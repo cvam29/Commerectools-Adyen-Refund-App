@@ -1,3 +1,5 @@
+using Refunds.Core.Models;
+
 namespace Refunds.Core.Abstractions;
 
 /// <summary>
@@ -73,5 +75,10 @@ public interface IPaymentGateway
 {
     Task<GatewayRefundResult> RefundAsync(GatewayRefundRequest request, CancellationToken cancellationToken = default);
 
-    Task<GatewayRefundStatus> GetRefundStatusAsync(string gatewayReference, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Pulls the current status of a refund during reconciliation. Takes the whole record so
+    /// the adapter can look up by <see cref="RefundRecord.GatewayReference"/> when known, or by
+    /// the idempotency key / refund id when the PSP reference was never persisted (6F.2).
+    /// </summary>
+    Task<GatewayRefundStatus> GetRefundStatusAsync(RefundRecord refund, CancellationToken cancellationToken = default);
 }
