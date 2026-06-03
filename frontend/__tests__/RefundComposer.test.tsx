@@ -38,12 +38,33 @@ const accepted: ApiResult<RefundStatus> = {
 }
 
 describe('RefundComposer', () => {
-  it('offers the three refund modes', () => {
+  it('offers the four refund modes', () => {
     render(<RefundComposer order={makeOrder()} api={makeApi(accepted)} />)
 
     expect(screen.getByRole('radio', { name: /item only/i })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /shipping only/i })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /full order/i })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /items \+ shipping/i })).toBeInTheDocument()
+  })
+
+  it('computes items + shipping from the selected lines plus shipping refundable', async () => {
+    const user = userEvent.setup()
+    const api = makeApi(accepted)
+    render(<RefundComposer order={makeOrder()} api={api} />)
+
+    await user.click(screen.getByRole('radio', { name: /items \+ shipping/i }))
+    const widgetQty = screen.getByRole('spinbutton', { name: /Widget/i })
+    await user.clear(widgetQty)
+    await user.type(widgetQty, '2')
+
+    // 500 × 2 (items) + 800 (shipping refundable) = 1800
+    expect(screen.getByTestId('amount-summary')).toHaveTextContent('18.00 USD')
+
+    await user.click(screen.getByRole('button', { name: /submit refund/i }))
+    expect(api.createRefund).toHaveBeenCalledTimes(1)
+    expect(api.createRefund).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'ItemsAndShipping', lines: [{ lineItemId: 'L1', quantity: 2 }] }),
+    )
   })
 
   it('shows a live amount summary from the selected lines', async () => {

@@ -25,11 +25,15 @@ still converging every refund to the truth.
 
 ## Refund modes
 
-| Mode           | Items                  | Shipping |
-|----------------|------------------------|----------|
-| `ItemOnly`     | selected line(s) × qty | excluded |
-| `ShippingOnly` | excluded               | included |
-| `FullOrder`    | all remaining          | included |
+| Mode               | Items                  | Shipping |
+|--------------------|------------------------|----------|
+| `ItemOnly`         | selected line(s) × qty | excluded |
+| `ShippingOnly`     | excluded               | included |
+| `FullOrder`        | all remaining          | included |
+| `ItemsAndShipping` | selected line(s) × qty | included |
+
+`ItemsAndShipping` covers the common partial return where the customer keeps some
+items but the shipping is also refunded — without refunding the whole order.
 
 ## Architecture
 

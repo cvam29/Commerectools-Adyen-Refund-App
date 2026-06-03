@@ -1,6 +1,6 @@
 import type { MoneyDto } from './money'
 
-export type RefundMode = 'ItemOnly' | 'ShippingOnly' | 'FullOrder'
+export type RefundMode = 'ItemOnly' | 'ShippingOnly' | 'FullOrder' | 'ItemsAndShipping'
 
 export interface OrderLineView {
   id: string

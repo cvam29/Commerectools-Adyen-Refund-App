@@ -151,3 +151,15 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
   4 deferred are platform-level (poison/DLQ, input-size) or n/a to the Adyen standard HMAC
   scheme (clock-skew) or rely on Durable external-event buffering (unknown-refund). Tagged
   `v0.1.0`. Remote not pushed (local-only per session policy).
+- _(2026-06-03)_ **Analyzer warnings fixed + enforced.** The four robustness/correctness rules
+  that were previously silenced/downgraded in `.editorconfig` are now fixed in code and promoted
+  to enforced (build-error): **CA1062** (null-guard public/boundary args), **CA1822**
+  (RefundAmountCalculator + RefundValidator became static pure-function helpers, dropped from DI;
+  RefundSaga loses the validator ctor dependency; a few other members marked static),
+  **CA1848/CA1873** (webhook / create-refund / reconciliation logging moved to `[LoggerMessage]`
+  source-generated delegates). The ~370 purely-stylistic rules remain intentionally unenforced.
+- _(2026-06-03)_ **New `ItemsAndShipping` refund mode** (TDD): selected line(s) × qty + remaining
+  shipping — a partial return where shipping is also refunded, distinct from `FullOrder`. Calculator
+  (shared `SumSelectedLines` helper), validator (reuses ItemOnly line checks), commercetools
+  `shippingIncluded` flag, and the `RefundComposer` UI all updated. Backend **297 tests + 2 skipped**;
+  frontend **17 tests**; both build green under `-warnaserror` / `next build`.

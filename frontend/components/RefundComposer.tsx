@@ -12,7 +12,11 @@ const MODES: { value: RefundMode; label: string }[] = [
   { value: 'ItemOnly', label: 'Item only' },
   { value: 'ShippingOnly', label: 'Shipping only' },
   { value: 'FullOrder', label: 'Full order' },
+  { value: 'ItemsAndShipping', label: 'Items + shipping' },
 ]
+
+/** Modes where the operator picks specific line quantities. */
+const LINE_MODES: ReadonlySet<RefundMode> = new Set<RefundMode>(['ItemOnly', 'ItemsAndShipping'])
 
 export interface RefundComposerProps {
   order: OrderView
@@ -47,12 +51,11 @@ export function RefundComposer({ order, api, requestedBy = 'operator', returnIte
     setConflict(false)
     setSubmitting(true)
 
-    const lines: RefundLineInput[] =
-      mode === 'ItemOnly'
-        ? order.lines
-            .filter((line) => (quantities[line.id] ?? 0) > 0)
-            .map((line) => ({ lineItemId: line.id, quantity: quantities[line.id] }))
-        : []
+    const lines: RefundLineInput[] = LINE_MODES.has(mode)
+      ? order.lines
+          .filter((line) => (quantities[line.id] ?? 0) > 0)
+          .map((line) => ({ lineItemId: line.id, quantity: quantities[line.id] }))
+      : []
 
     const result = await client.createRefund({
       orderId: order.orderId,
@@ -96,7 +99,7 @@ export function RefundComposer({ order, api, requestedBy = 'operator', returnIte
         ))}
       </fieldset>
 
-      {mode === 'ItemOnly' && (
+      {LINE_MODES.has(mode) && (
         <fieldset>
           <legend>Lines</legend>
           {order.lines.map((line) => {
@@ -167,11 +170,14 @@ function computeAmount(order: OrderView, mode: RefundMode, quantities: Record<st
     return items + order.shippingRefundable.minorUnits
   }
 
-  // ItemOnly
-  return order.lines.reduce(
+  // ItemOnly or ItemsAndShipping — sum the operator-selected quantities…
+  const items = order.lines.reduce(
     (total, line) => total + lineAmountMinor(line.unitPrice.minorUnits, quantities[line.id] ?? 0),
     0,
   )
+
+  // …and add the remaining shipping when the mode includes it.
+  return mode === 'ItemsAndShipping' ? items + order.shippingRefundable.minorUnits : items
 }
 
 function clamp(value: number, min: number, max: number): number {
