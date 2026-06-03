@@ -41,10 +41,16 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
   stores (atomic `TryAdd` reserve) + NSubstitute gateway/commerce. **Core line coverage 97.4%,
   215 tests green.** Deferred to owning phases: 6C.4 (ct 409 → Phase 5), 6F.3 (poison/DLQ →
   Phase 6), 6F.6 (orchestration timeout → Phase 6), 6F.7 (clock skew → Phase 4 HMAC).
-- [ ] **Phase 4 — adyen-integrator (Infra).** `AdyenPaymentGateway`, `AdyenHmacValidator`,
+- [x] **Phase 4 — adyen-integrator (Infra).** `AdyenPaymentGateway`, `AdyenHmacValidator`,
   Idempotency-Key header, response classification (6D), circuit breaker + bounded retry.
   **DoD:** HMAC pass/fail tested; classification incl. timeout/429/5xx/4xx; Adyen Checkout
   version + endpoint + HMAC scheme verified against current docs, URL cited in code.
+  ✅ **Done** (doc-verified: Checkout **v72**, `POST /v72/payments/{psp}/refunds`,
+  `Idempotency-Key` header, HMAC-SHA256 colon-payload — URLs cited in code): classifier
+  (6D mapping), HMAC validator (passes Adyen's published known-answer vector), gateway with
+  bounded retry-on-retryable using the same key, timeout→Indeterminate (never re-sent),
+  circuit breaker (fail-fast→park). Contract tests via a stub `HttpMessageHandler`;
+  sandbox integration test gated on `ADYEN_API_KEY` (**skipped** in CI when absent). 242 tests.
 - [ ] **Phase 5 — commercetools-integrator (Infra).** `CommercetoolsRepository`, pending
   refund txn w/ custom fields, 409 optimistic-concurrency retry; `IRefundStore`/
   `IIdempotencyStore`/`IAuditLog` on Table/Cosmos w/ atomic reserve.
@@ -78,11 +84,11 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
 | 6A | Validation & business rules | 12 | 2 | **12/12** ✅ |
 | 6B | Money & data integrity | 5 | 2 | **5/5** ✅ |
 | 6C | Concurrency & idempotency | 5 | 3 (logic) + 5 (store) | 4/5 (6C.4 → P5) |
-| 6D | Gateway (Adyen) failures | 7 | 4 | 0/7 |
-| 6E | Webhook failures | 7 | 4 + 6 | 0/7 |
+| 6D | Gateway (Adyen) failures | 7 | 4 | **7/7** ✅ |
+| 6E | Webhook failures | 7 | 4 + 6 | 1/7 (6E.1; rest → P6) |
 | 6F | Workflow, infra & operations | 7 | 3 + 6 | 4/7 (6F.3/6/7 → P6/P4) |
 | 6G | Security, authz & audit | 7 | 8 | 0/7 |
-| | **Total** | **50** | | **25/50** |
+| | **Total** | **50** | | **33/50** |
 
 ## Log
 

@@ -5,3 +5,5 @@ dotnet_diagnostic.CA1707.severity = none   # underscores in member names (test n
 dotnet_diagnostic.CA2007.severity = none   # ConfigureAwait not needed in tests
 dotnet_diagnostic.CA1062.severity = none   # public-arg validation not needed in tests
 dotnet_diagnostic.CA1515.severity = none   # types may be public in tests
+dotnet_diagnostic.CA1001.severity = none   # test classes may hold disposable fakes (host manages lifetime)
+dotnet_diagnostic.CA1816.severity = none   # GC.SuppressFinalize noise in test teardown
