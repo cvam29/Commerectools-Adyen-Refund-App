@@ -51,11 +51,20 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
   bounded retry-on-retryable using the same key, timeout→Indeterminate (never re-sent),
   circuit breaker (fail-fast→park). Contract tests via a stub `HttpMessageHandler`;
   sandbox integration test gated on `ADYEN_API_KEY` (**skipped** in CI when absent). 242 tests.
-- [ ] **Phase 5 — commercetools-integrator (Infra).** `CommercetoolsRepository`, pending
+- [x] **Phase 5 — commercetools-integrator (Infra).** `CommercetoolsRepository`, pending
   refund txn w/ custom fields, 409 optimistic-concurrency retry; `IRefundStore`/
   `IIdempotencyStore`/`IAuditLog` on Table/Cosmos w/ atomic reserve.
   **DoD:** 409 retry tested; atomic reserve under concurrent callers tested; commercetools
   .NET SDK package + AddTransaction/custom-field shape verified against docs, URL cited.
+  ✅ **Done** (doc-verified: SDK **`commercetools.Sdk.Api`** V2 + `addTransaction` + transaction
+  Custom Fields — URLs cited in `ICommercetoolsClient`): `OptimisticConcurrencyRetrier`
+  (TDD; conflict→retry→success, capped backoff) drives `CommercetoolsRepository` (maps
+  Order/Payment→snapshots; writes mode/lines/shipping custom fields). 409 retry tested (6C.4).
+  Azure Table adapters (`Azure.Data.Tables`) for all 3 stores with atomic `AddEntityAsync`
+  insert-or-fail + ETag concurrency; `RefundRecord` JSON round-trip tested; parallel
+  atomic-reserve test (64 racers → exactly one wins). Live Table test gated (skipped). 254 tests.
+  _Repo logic uses a narrow client seam so it's unit-testable; the live SDK wiring is the
+  (gated) integration boundary._
 - [ ] **Phase 6 — durable-orchestration-engineer.** Wire saga to Durable Functions:
   CreateRefund / RefundOrchestrator / AdyenWebhook / ReconciliationTimer /
   GetRefundStatus / Health. Domain-error→HTTP map; webhook dedupe; timeout→reconciliation;
@@ -83,7 +92,7 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
 |-------|------|------:|----------|--------:|
 | 6A | Validation & business rules | 12 | 2 | **12/12** ✅ |
 | 6B | Money & data integrity | 5 | 2 | **5/5** ✅ |
-| 6C | Concurrency & idempotency | 5 | 3 (logic) + 5 (store) | 4/5 (6C.4 → P5) |
+| 6C | Concurrency & idempotency | 5 | 3 (logic) + 5 (store) | **5/5** ✅ |
 | 6D | Gateway (Adyen) failures | 7 | 4 | **7/7** ✅ |
 | 6E | Webhook failures | 7 | 4 + 6 | 1/7 (6E.1; rest → P6) |
 | 6F | Workflow, infra & operations | 7 | 3 + 6 | 4/7 (6F.3/6/7 → P6/P4) |
