@@ -1,0 +1,73 @@
+# PROGRESS — Commercetools + Adyen Refund Platform
+
+Living tracker maintained by the orchestrator. A phase may not start until the previous
+phase's tests are green and committed. Source spec: `SETUP PROMPT.md` (kept at repo root).
+
+**Session policy (this build):** scope = attempt Phases 0–9 autonomously; git = local
+commits only (no remote push); name = `commercetools-adyen-refund-app`.
+
+## Phase checklist
+
+- [ ] **Phase 0 — repo-scaffolder.** Tree, git, tooling, MIT, CLAUDE.md, README/PROGRESS,
+  `Refunds.sln` + project refs (Api→Core,Infra; Infra→Core; Tests→all), NetArchTest
+  Architecture project, Next.js (TS + Jest + RTL + Playwright).
+  **DoD:** `dotnet build` + `npm test` run clean (zero tests OK); first commit.
+- [ ] **Phase 1 — domain-modeller (Core, pure).** Models, owned interfaces, `Money`/
+  `Currency` value types, `RefundState` enum + legal-transition table, `IClock`.
+  **DoD:** Core compiles BCL-only; Architecture tests prove no SDK usings + no float/
+  decimal money fields.
+- [ ] **Phase 2 — tdd-core-validator.** `RefundValidator` + `RefundAmountCalculator`
+  test-first; every 6A & 6B case; `PaymentBuilder`/`OrderBuilder`.
+  **DoD:** named test per edge case; Core coverage ≥ 95%; red→green commit history.
+- [ ] **Phase 3 — tdd-core-saga.** `RefundStateMachine` + `RefundSaga` logic, mocked
+  collaborators; 6C + 6F at logic level.
+  **DoD:** every 6C & 6F case named; illegal-transition matrix fully covered.
+- [ ] **Phase 4 — adyen-integrator (Infra).** `AdyenPaymentGateway`, `AdyenHmacValidator`,
+  Idempotency-Key header, response classification (6D), circuit breaker + bounded retry.
+  **DoD:** HMAC pass/fail tested; classification incl. timeout/429/5xx/4xx; Adyen Checkout
+  version + endpoint + HMAC scheme verified against current docs, URL cited in code.
+- [ ] **Phase 5 — commercetools-integrator (Infra).** `CommercetoolsRepository`, pending
+  refund txn w/ custom fields, 409 optimistic-concurrency retry; `IRefundStore`/
+  `IIdempotencyStore`/`IAuditLog` on Table/Cosmos w/ atomic reserve.
+  **DoD:** 409 retry tested; atomic reserve under concurrent callers tested; commercetools
+  .NET SDK package + AddTransaction/custom-field shape verified against docs, URL cited.
+- [ ] **Phase 6 — durable-orchestration-engineer.** Wire saga to Durable Functions:
+  CreateRefund / RefundOrchestrator / AdyenWebhook / ReconciliationTimer /
+  GetRefundStatus / Health. Domain-error→HTTP map; webhook dedupe; timeout→reconciliation;
+  poison→DLQ.
+  **DoD:** Functions tests (status map, HMAC-before-processing, dedupe, timeout→recon,
+  replay safety); `local.settings.json.example`; `func start` runs locally.
+- [ ] **Phase 7 — frontend-engineer.** `RefundComposer` (mode toggle, line selector, live
+  amount summary), `ops/` page, `money.ts`, correlation ID. RTL + Playwright (happy +
+  failure) written first.
+  **DoD:** `npm test` + `npm run build` green; client guard blocks over-refund (server
+  authoritative); E2E covers submit→pending→succeeded and a rejected case.
+- [ ] **Phase 8 — security-and-observability-engineer.** `IAuthorizationPolicy` (role +
+  amount cap + approval threshold), rate-limiting, redaction layer, structured logging w/
+  correlation ID, metrics, `docs/threat-model.md`.
+  **DoD:** unauthorized/over-cap rejected tests; log-redaction test (no PAN/PII serialised);
+  correlation ID asserted end-to-end in a Functions test.
+- [ ] **Phase 9 — ci-docs-release.** `backend-ci.yml`, `frontend-ci.yml`, `codeql.yml`;
+  `docs/architecture.md` (Mermaid saga + sequence), `docs/runbook.md`, ADRs, portfolio
+  README; tag `v0.1.0`.
+  **DoD:** all workflows pass on clean checkout; coverage gate enforced; README renders.
+
+## Edge-case & failure catalogue coverage (Section 6 → ≥1 named test each)
+
+| Group | Area | Cases | Phase(s) | Covered |
+|-------|------|------:|----------|--------:|
+| 6A | Validation & business rules | 12 | 2 | 0/12 |
+| 6B | Money & data integrity | 5 | 2 | 0/5 |
+| 6C | Concurrency & idempotency | 5 | 3 (logic) + 5 (store) | 0/5 |
+| 6D | Gateway (Adyen) failures | 7 | 4 | 0/7 |
+| 6E | Webhook failures | 7 | 4 + 6 | 0/7 |
+| 6F | Workflow, infra & operations | 7 | 3 + 6 | 0/7 |
+| 6G | Security, authz & audit | 7 | 8 | 0/7 |
+| | **Total** | **50** | | **0/50** |
+
+## Log
+
+- _(2026-06-03)_ Repo state verified empty (no commits). Toolchain confirmed: .NET 10.0.300,
+  Node 24.16.0, npm 11.12.1, gh 2.93.0 (logged in as cvam29), git 2.54.0. Azure Functions
+  Core Tools (`func`) currently unusable — affects Phase 6 local `func start` only.
+  Phase 0 started.

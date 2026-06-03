@@ -1,0 +1,7 @@
+# Analyzer relaxations scoped to the test project.
+# Test method names use Given_When_Then underscores by convention.
+[*.cs]
+dotnet_diagnostic.CA1707.severity = none   # underscores in member names (test naming)
+dotnet_diagnostic.CA2007.severity = none   # ConfigureAwait not needed in tests
+dotnet_diagnostic.CA1062.severity = none   # public-arg validation not needed in tests
+dotnet_diagnostic.CA1515.severity = none   # types may be public in tests

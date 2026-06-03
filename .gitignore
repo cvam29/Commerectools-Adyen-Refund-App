@@ -1,0 +1,60 @@
+# Build output
+bin/
+obj/
+out/
+dist/
+
+# .NET
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+project.lock.json
+artifacts/
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+*.coveragexml
+
+# Azure Functions
+local.settings.json
+local.settings.*.json
+!local.settings.json.example
+.azurefunctions/
+
+# Node / Next.js
+node_modules/
+.next/
+.turbo/
+.pnp.*
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+.playwright/
+
+# Coverage
+coverage/
+*.lcov
+TestResults/
+
+# Secrets & env
+*.env
+.env*
+!.env.example
+*.pem
+*.key
+appsettings.*.Local.json
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+*.iml
+
+# Logs
+*.log
+.remember/logs/
+.remember/tmp/
