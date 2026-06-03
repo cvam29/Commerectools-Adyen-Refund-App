@@ -3,7 +3,10 @@
 > Paste this entire file into your coding agent (Claude Code or equivalent) as the
 > opening instruction. It is executed by an **orchestrator** that spawns
 > **specialised subagents**, one phase at a time. Replace the placeholders first:
-> `{{GITHUB_USERNAME}}`, `{{REPO_NAME}}` (suggest `commercetools-adyen-refunds`).
+> `{{GITHUB_USERNAME}}`, `{{REPO_NAME}}` (suggest `commercetools-adyen-refunds`). Use the
+> resolved values **verbatim and consistently** everywhere — the created repo, the `origin`
+> remote, and every README badge/link must carry the exact same owner/name. GitHub paths are
+> spelling- and case-sensitive, so a hand-typed "nicer" variant makes the CI badges 404.
 > 
 > This is a **money-movement system**. “Mostly works” is a failure. Correctness
 > under partial failure is the primary requirement; features are secondary.
@@ -133,8 +136,9 @@ programmatically (e.g. NetArchTest) so violations fail CI.
 1. Create remote & push:
    `gh repo create {{GITHUB_USERNAME}}/{{REPO_NAME}} --public --source=. --remote=origin --push`
    (no `gh` -> print exact manual steps; never invent credentials).
-1. Enable Actions; README shows CI + coverage + CodeQL badges. Tag `v0.1.0` when
-   Phase 9 is green.
+1. Enable Actions. The README's CI/coverage/CodeQL badge URLs are built from the exact
+   `{{GITHUB_USERNAME}}/{{REPO_NAME}}` of the repo just created (never a hand-typed variant),
+   so they resolve against the real `origin`. Tag `v0.1.0` when Phase 9 is green.
 
 -----
 
@@ -246,13 +250,20 @@ Each: **Mission / Scope / DoD.** Orchestrator verifies DoD before continuing.
 
 - **Mission:** `backend-ci.yml` (restore/build/test + coverage gate + Architecture
   tests + format check), `frontend-ci.yml` (install/lint/typecheck/test/build/Playwright),
-  `codeql.yml`. Write `docs/architecture.md` (with Mermaid saga + sequence diagrams),
+  `codeql.yml`. Every workflow also declares a `workflow_dispatch` trigger so its status
+  badge can be seeded on demand — a `paths:`-filtered workflow may not run on the initial
+  push (if that push's tip commit doesn't touch its filtered paths), leaving the badge with
+  no status. Write `docs/architecture.md` (with Mermaid saga + sequence diagrams),
   `docs/runbook.md` (how to handle a stuck refund, a DLQ message, a secret rotation),
   ADRs (durable workflow vs sync, isolated worker, hexagonal, idempotency-first
   ordering, money-as-minor-units, reconciliation strategy), and a portfolio README
   (pitch, diagram, badges, local-run, the failure-handling story, the doc-verification note).
-- **DoD:** All workflows pass on clean checkout; coverage gate enforced; README renders
-  well; tag `v0.1.0`.
+  README badge URLs are built from the exact `{{GITHUB_USERNAME}}/{{REPO_NAME}}` (matching
+  the real `origin`, exact spelling + case) and each badge links to its Actions page.
+- **DoD:** All workflows pass on clean checkout; coverage gate enforced; **each workflow has
+  ≥1 completed run on `main` and its `badge.svg` resolves (HTTP 200) showing a real status**
+  — seed via `workflow_dispatch` if a path filter skipped it on the first push; README
+  renders well; tag `v0.1.0`.
 
 -----
 
