@@ -19,9 +19,11 @@ export interface RefundComposerProps {
   /** Injectable for tests; defaults to the HTTP client against NEXT_PUBLIC_API_BASE_URL. */
   api?: RefundApiClient
   requestedBy?: string
+  /** Optional: associate this refund with a commercetools return item. */
+  returnItemId?: string
 }
 
-export function RefundComposer({ order, api, requestedBy = 'operator' }: RefundComposerProps) {
+export function RefundComposer({ order, api, requestedBy = 'operator', returnItemId }: RefundComposerProps) {
   const client = useMemo(
     () => api ?? createHttpRefundApiClient(process.env.NEXT_PUBLIC_API_BASE_URL ?? ''),
     [api],
@@ -61,6 +63,7 @@ export function RefundComposer({ order, api, requestedBy = 'operator' }: RefundC
       currency: { code: order.currency, fractionDigits: order.fractionDigits },
       correlationId: newCorrelationId(),
       requestedBy,
+      returnItemId,
     })
 
     setSubmitting(false)

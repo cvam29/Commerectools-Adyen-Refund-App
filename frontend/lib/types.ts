@@ -20,6 +20,8 @@ export interface OrderView {
   shippingRefundable: MoneyDto
   /** Server-computed refundable balance on the payment (captured − refunded). */
   paymentRefundable: MoneyDto
+  /** Return items recorded against the order (commercetools returnInfo). */
+  returns?: ReturnItem[]
 }
 
 export interface RefundLineInput {
@@ -36,6 +38,8 @@ export interface CreateRefundRequest {
   currency: { code: string; fractionDigits: number }
   correlationId: string
   requestedBy: string
+  /** Optional: the return item this refund settles. */
+  returnItemId?: string
 }
 
 export interface RefundStatus {
@@ -48,6 +52,29 @@ export interface RefundStatus {
   errorCode?: string | null
   errorMessage?: string | null
   correlationId: string
+}
+
+export interface OrderSearchResult {
+  orderId: string
+  orderNumber?: string | null
+  customerEmail?: string | null
+  totalMinorUnits: number
+  currency: string
+  fractionDigits: number
+}
+
+export interface OrderSearchCriteria {
+  orderId?: string
+  orderNumber?: string
+  email?: string
+}
+
+export interface ReturnItem {
+  returnItemId: string
+  lineItemId: string
+  quantity: number
+  shipmentState?: string | null
+  paymentState?: string | null
 }
 
 export interface ApiError {

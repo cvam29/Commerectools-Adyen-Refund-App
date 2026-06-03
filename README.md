@@ -36,22 +36,62 @@ still converging every refund to the truth.
 Hexagonal (ports & adapters); dependencies point inward. Full diagrams (Mermaid saga + sequence)
 in [`docs/architecture.md`](docs/architecture.md).
 
-```
-frontend/ (Next.js 16, App Router, TS)   order lookup · refund composer · live status · ops view
-backend/
-  Refunds.Api             isolated-worker Azure Functions host (HTTP + Durable + Timer)
-  Refunds.Core            pure domain — saga, validator, calculator, Money, state machine. Zero SDK refs.
-  Refunds.Infrastructure  adapters — Adyen · commercetools · Azure Table storage · telemetry · security
-  Refunds.Tests           Unit · Integration · Functions · Contract · Architecture
-```
-
 - **Backend:** .NET 10 isolated-worker Azure Functions; Durable Functions drive the refund saga;
   a timer sweeps for reconciliation.
-- **Payments:** Adyen Checkout API (**v72**) + signed async webhook (HMAC-SHA256 verified).
-- **Commerce:** commercetools Order + Payment; refund modelled as a pending Payment Transaction
-  with custom fields recording mode, lines, and shipping.
+- **Payments:** Adyen Checkout API (**v72**) + signed async webhook (HMAC verified via the
+  official **`Adyen`** .NET SDK's `HmacValidator`).
+- **Commerce:** the official **`commercetools.Sdk.Api`** v2 SDK — Order + Payment; refund
+  modelled as a pending Payment Transaction with custom fields (mode, lines, shipping); order
+  search by id / order number / email; returns marked refunded via `setReturnPaymentState`.
 - **Durable state:** saga record + idempotency store + immutable audit log behind interfaces
   (Azure Table; Cosmos-swappable).
+
+## Project structure
+
+```
+commercetools-adyen-refund-app/
+├─ README.md  PROGRESS.md  CLAUDE.md  SETUP PROMPT.md  LICENSE  .editorconfig  .gitattributes
+├─ .github/workflows/        backend-ci.yml · frontend-ci.yml · codeql.yml
+├─ docs/
+│  ├─ architecture.md  runbook.md  threat-model.md
+│  └─ adr/                    0001–0006 architecture decision records
+├─ backend/
+│  ├─ Refunds.sln  Directory.Build.props
+│  ├─ Refunds.Core/                       ← pure domain, BCL-only (zero SDK refs)
+│  │  ├─ Money/                            Money · MinorUnits · Currency · CurrencyMismatchException
+│  │  ├─ Models/                           RefundRequest/Record/Error, Order/PaymentSnapshot,
+│  │  │                                    ReturnItemSnapshot, OrderSearch, RefundMode/State + transitions
+│  │  ├─ Abstractions/                     IPaymentGateway · ICommerceRepository · IRefundStore ·
+│  │  │                                    IIdempotencyStore · IAuditLog · IWebhookDeduplicationStore ·
+│  │  │                                    IAuthorizationPolicy · IRateLimiter · IClock · IIdGenerator
+│  │  └─ Refunds/                          RefundValidator · RefundAmountCalculator ·
+│  │                                       RefundStateMachine · RefundSaga
+│  ├─ Refunds.Infrastructure/              ← adapters
+│  │  ├─ Adyen/                            AdyenPaymentGateway · AdyenHmacValidator (official SDK) ·
+│  │  │                                    AdyenResponseClassifier · CircuitBreaker · AdyenOptions
+│  │  ├─ Commercetools/                    SdkCommercetoolsClient (commercetools.Sdk.Api) ·
+│  │  │                                    CommercetoolsRepository · OptimisticConcurrencyRetrier
+│  │  ├─ Storage/                          Table{Refund,Idempotency,Audit,WebhookDedup}Store ·
+│  │  │                                    RefundRecordJson · MoneyJsonConverter
+│  │  ├─ Security/                         RoleBasedAuthorizationPolicy · FixedWindowRateLimiter
+│  │  ├─ Telemetry/                        LogRedactor
+│  │  └─ Common/                           SystemClock · GuidIdGenerator
+│  ├─ Refunds.Api/                         ← isolated-worker Functions host
+│  │  ├─ Functions/                        CreateRefund · RefundOrchestrator(+activities) ·
+│  │  │                                    AdyenWebhook · ReconciliationTimer · GetRefundStatus ·
+│  │  │                                    OrderSearch · OpsStuckRefunds · Health
+│  │  ├─ Processing/                       HttpStatusMapper · WebhookProcessor
+│  │  ├─ Contracts/                        RefundStatusDto · AdyenWebhookPayload
+│  │  ├─ Program.cs  RefundsServiceRegistration.cs  host.json  local.settings.json.example
+│  └─ Refunds.Tests/                       Unit · Integration · Functions · Contract · Architecture
+│     ├─ Architecture/  Unit/  Integration/  Builders/  Fakes/
+└─ frontend/                               ← Next.js 16 (App Router, TS)
+   ├─ app/                                 page (home + search) · orders/[orderId] · ops
+   ├─ components/                          RefundComposer · OrderSearch · AmountSummary · RefundStatusBadge
+   ├─ lib/                                 money.ts · correlation.ts · refund-api-client.ts · types.ts
+   ├─ __tests__/                           Jest + React Testing Library
+   └─ e2e/                                 Playwright (happy + failure)
+```
 
 ## The failure-handling story
 

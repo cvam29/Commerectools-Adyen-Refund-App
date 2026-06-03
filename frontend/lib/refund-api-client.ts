@@ -1,4 +1,4 @@
-import type { ApiResult, CreateRefundRequest, RefundStatus } from './types'
+import type { ApiResult, CreateRefundRequest, OrderSearchCriteria, OrderSearchResult, RefundStatus } from './types'
 
 /**
  * Talks to the refund API. The correlation id is sent on every request so one id flows
@@ -9,6 +9,7 @@ export interface RefundApiClient {
   createRefund(request: CreateRefundRequest): Promise<ApiResult<RefundStatus>>
   getRefundStatus(refundId: string, correlationId: string): Promise<ApiResult<RefundStatus>>
   listStuckRefunds(correlationId: string): Promise<ApiResult<RefundStatus[]>>
+  searchOrders(criteria: OrderSearchCriteria, correlationId: string): Promise<ApiResult<OrderSearchResult[]>>
 }
 
 export function createHttpRefundApiClient(baseUrl: string): RefundApiClient {
@@ -55,6 +56,17 @@ export function createHttpRefundApiClient(baseUrl: string): RefundApiClient {
         headers: { 'X-Correlation-Id': correlationId },
       })
       return parse<RefundStatus[]>(response)
+    },
+
+    async searchOrders(criteria, correlationId) {
+      const params = new URLSearchParams()
+      if (criteria.orderId) params.set('orderId', criteria.orderId)
+      if (criteria.orderNumber) params.set('orderNumber', criteria.orderNumber)
+      if (criteria.email) params.set('email', criteria.email)
+      const response = await fetch(`${base}/api/orders/search?${params.toString()}`, {
+        headers: { 'X-Correlation-Id': correlationId },
+      })
+      return parse<OrderSearchResult[]>(response)
     },
   }
 }

@@ -25,6 +25,7 @@ function makeApi(createResult: ApiResult<RefundStatus>): RefundApiClient {
     createRefund: jest.fn().mockResolvedValue(createResult),
     getRefundStatus: jest.fn(),
     listStuckRefunds: jest.fn(),
+    searchOrders: jest.fn(),
   }
 }
 

@@ -136,6 +136,15 @@ commits only (no remote push); name = `commercetools-adyen-refund-app`.
   Node 24.16.0, npm 11.12.1, gh 2.93.0 (logged in as cvam29), git 2.54.0. Azure Functions
   Core Tools (`func`) currently unusable — affects Phase 6 local `func start` only.
   Phase 0 started.
+- _(2026-06-03)_ **Post-v0.1.0 enhancements** (real SDKs + returns + search): (1) Adyen webhook
+  HMAC now delegates to the official `Adyen` 34.x SDK `HmacValidator` (known-answer vector still
+  passes); refund stays on the verified v72 REST path (modular SDK refund service is DI-only).
+  (2) Real `SdkCommercetoolsClient` over `commercetools.Sdk.Api` v2 replaces the placeholder
+  (DI via `UseCommercetoolsApi` when configured). (3) **Returns**: `OrderSnapshot.Returns` +
+  `RefundRecord.ReturnItemId`; saga sets the return's payment state to Refunded on success
+  (`OrderSetReturnPaymentStateAction`). (4) **Order search** by id / orderNumber / customerEmail
+  (`OrderSearchFunction` + `OrderSearch` UI). SDK APIs verified by compiling against the packages.
+  Backend 292 tests + 2 skipped; frontend 16 tests; both build green.
 - _(2026-06-03)_ **All 10 phases complete.** Backend: 288 tests + 2 skipped (integration,
   cred-gated), clean build under `-warnaserror`, Core line coverage 97.4%. Frontend: 13
   Jest/RTL tests + Playwright E2E, build green. Edge-case catalogue: **46/50** named tests; the
