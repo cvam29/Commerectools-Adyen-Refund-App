@@ -83,5 +83,5 @@ sequenceDiagram
     Saga->>Saga: converge → Succeeded / Failed
 ```
 
-See [`../SETUP PROMPT.md`](../SETUP%20PROMPT.md) §6 for the full edge-case catalogue and
-[`../PROGRESS.md`](../PROGRESS.md) for the test coverage of each case. ADRs: [`adr/`](adr/).
+See [`SETUP-PROMPT.md`](SETUP-PROMPT.md) §6 for the full edge-case catalogue and
+[`PROGRESS.md`](PROGRESS.md) for the test coverage of each case. ADRs: [`adr/`](adr/).

@@ -72,7 +72,7 @@ Requested → Validated → SubmittedToGateway → AwaitingWebhook ─┬─→ 
 
 ## Definition of Done (per phase)
 
-A phase is done only when its DoD in `SETUP PROMPT` / `PROGRESS.md` is met: tests green,
+A phase is done only when its DoD in `docs/SETUP-PROMPT.md` / `docs/PROGRESS.md` is met: tests green,
 coverage gates satisfied, Architecture tests passing, and changes committed.
 
 ## Doc Verification Rule
